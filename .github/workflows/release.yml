@@ -1,0 +1,192 @@
+name: Release
+
+# Produces the binaries people actually download: push a tag like v1.3.0 and this
+# workflow builds the Windows launcher/shell/CLI and the Linux CLI, packs them into
+# archives and attaches them to a GitHub Release for that tag.
+#
+#   git tag v1.3.0 && git push origin v1.3.0
+#
+# Everything is built by GitHub's own runners — no local machine, no MSVC install,
+# no cross-compilation. The Linux runner produces the Linux archive, the Windows
+# runner produces the Windows archive, and the publish job assembles the release.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and attach assets to (e.g. v1.3.0)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  ASTRA_VERSION: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  linux:
+    name: Linux x64 archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Configure and build
+        run: |
+          cmake -S native -B build-native -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-native --parallel 2
+
+      - name: Test before shipping
+        run: ctest --test-dir build-native --output-on-failure
+
+      - name: Assemble the archive
+        run: |
+          set -euo pipefail
+          stage="AstraForge-$ASTRA_VERSION-linux-x64"
+          mkdir -p "$stage/bin" "$stage/samples" "$stage/docs"
+          cp build-native/astraforge "$stage/bin/"
+          cp build-native/astra_tests "$stage/bin/"
+          cp native/samples/*.astra "$stage/samples/"
+          cp docs/scripting.md docs/native.md "$stage/docs/" 2>/dev/null || true
+          cp LICENSE README.md "$stage/"
+          strip "$stage/bin/astraforge" "$stage/bin/astra_tests" || true
+          cat > "$stage/RUN.txt" <<'TXT'
+          AstraForge Engine — Linux x64
+          =============================
+          bin/astraforge — engine CLI: renders frames, opens projects, runs scripts
+          bin/astra_tests — the engine's own test suite (72k+ checks)
+
+          Quick start:
+            ./bin/astraforge --width 1600 --height 900 --out frame.png
+            ./bin/astraforge --script samples/orbit.astra --seconds 3 --out scripted.png
+            ./bin/astraforge --new-project "My Game" --template scene-3d
+            ./bin/astraforge --home home.png
+          TXT
+          tar -czf "$stage.tar.gz" "$stage"
+          ls -lh "$stage.tar.gz"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: AstraForge-*-linux-x64.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Windows x64 archive
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Configure and build
+        run: |
+          cmake -S native -B build-native -A x64 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-native --config Release --parallel 2
+
+      - name: Test before shipping
+        run: ctest --test-dir build-native -C Release --output-on-failure
+
+      - name: Smoke-test the shipped executables
+        shell: pwsh
+        run: |
+          & .\build-native\Release\astraforge.exe --script native\samples\orbit.astra --seconds 1 --width 480 --height 270 --out smoke.png | Tee-Object smoke.log
+          if (-not (Select-String -Path smoke.log -Pattern 'updates')) { throw 'the script did not run' }
+          foreach ($name in @('astraforge.exe', 'astraforge_shell.exe', 'astraforge_launcher.exe')) {
+            $path = "build-native/Release/$name"
+            $head = [System.IO.File]::ReadAllBytes($path)[0..1]
+            if ($head[0] -ne 0x4D -or $head[1] -ne 0x5A) { throw "$name is not a PE binary" }
+          }
+
+      - name: Assemble the archive
+        shell: pwsh
+        run: |
+          $stage = "AstraForge-$env:ASTRA_VERSION-windows-x64"
+          New-Item -ItemType Directory -Force -Path "$stage\bin", "$stage\samples", "$stage\docs" | Out-Null
+          Copy-Item build-native\Release\astraforge.exe, build-native\Release\astraforge_shell.exe, build-native\Release\astraforge_launcher.exe, build-native\Release\astra_tests.exe "$stage\bin\"
+          Copy-Item native\assets\astraforge.ico "$stage\bin\"
+          Copy-Item native\samples\*.astra "$stage\samples\"
+          Copy-Item docs\scripting.md, docs\native.md "$stage\docs\"
+          Copy-Item LICENSE, README.md "$stage\"
+          @"
+          AstraForge Engine — Windows x64
+          ==============================
+          bin\astraforge_launcher.exe — double-click: templates, projects, open a world
+          bin\astraforge_shell.exe    — the engine window (drag to orbit, wheel to zoom)
+          bin\astraforge.exe          — CLI: render frames, create projects, run scripts
+          bin\astra_tests.exe         — the engine's own test suite (72k+ checks)
+
+          Quick start:
+            bin\astraforge.exe --script samples\orbit.astra --seconds 3 --out scripted.png
+            bin\astraforge.exe --new-project "My Game" --template physics
+            bin\astraforge_launcher.exe
+          "@ | Set-Content "$stage\RUN.txt"
+          Compress-Archive -Path $stage -DestinationPath "$stage.zip"
+          Get-Item "$stage.zip" | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: AstraForge-*-windows-x64.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Checksums
+        run: |
+          cd dist
+          find . -type f \( -name '*.zip' -o -name '*.tar.gz' \) -print0 | xargs -0 sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.ASTRA_VERSION }}
+          name: AstraForge Engine ${{ env.ASTRA_VERSION }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            Native AstraForge Engine build for **${{ env.ASTRA_VERSION }}** — produced by
+            `.github/workflows/release.yml` on GitHub's runners (MSVC on Windows, gcc on Linux).
+
+            | Download | What is inside |
+            | --- | --- |
+            | `AstraForge-${{ env.ASTRA_VERSION }}-windows-x64.zip` | `astraforge_launcher.exe`, `astraforge_shell.exe`, `astraforge.exe`, `astra_tests.exe`, samples |
+            | `AstraForge-${{ env.ASTRA_VERSION }}-linux-x64.tar.gz` | `bin/astraforge`, `bin/astra_tests`, samples |
+
+            ## Install
+
+            **Windows:** unzip anywhere and run `bin\astraforge_launcher.exe`. No installer, no
+            runtime to install — the engine is a self-contained executable (MSVC runtime DLLs are
+            the only dependency, and they ship with Windows 10/11).
+
+            **Linux:** `tar xzf AstraForge-*-linux-x64.tar.gz && cd AstraForge-*` then `./bin/astraforge --help`.
+
+            Verify the download with `SHA256SUMS.txt`.
+
+            ## Try it in ten seconds
+
+            ```
+            ./bin/astraforge --script samples/orbit.astra --seconds 3 --out frame.png
+            ```
+
+            AstraScript source in `samples/*.astra`, language reference in `docs/scripting.md`.
+          files: |
+            dist/**/*.zip
+            dist/**/*.tar.gz
+            dist/SHA256SUMS.txt

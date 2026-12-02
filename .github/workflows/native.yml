@@ -63,6 +63,14 @@ jobs:
           ./build-native/astraforge --gltf native/tests/assets/textured_cube.gltf --width 640 --height 360 --ssaa 1 --out gltf-frame.png | tee gltf.log
           grep -q "glTF       1 meshes, 12 triangles, 1 materials, 1 textures, 2 nodes" gltf.log
 
+      - name: Run an AstraScript gameplay script (real VM, real nodes)
+        run: |
+          ./build-native/astraforge --script native/samples/orbit.astra --seconds 2 --width 640 --height 360 --out scripted.png | tee script.log
+          grep -Eq "script .*\([1-9][0-9]* updates" script.log
+          ./build-native/astraforge --script native/samples/bounce.astra --seconds 1 --width 320 --height 180 --out bounce.png | tee bounce.log
+          grep -q "bounce 1" bounce.log
+          test -s scripted.png
+
       - name: Render the launcher home screen
         run: |
           ./build-native/astraforge --home home.png --projects "$PWD/projects-preview" | tee home.log

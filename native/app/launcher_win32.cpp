@@ -12,6 +12,7 @@
 #include <windowsx.h>
 
 #include <cstdio>
+#include <filesystem>
 
 #include <algorithm>
 #include <cstdio>
@@ -133,8 +134,14 @@ struct App {
     const size_t slash = directory.find_last_of("\\/");
     if (slash != std::string::npos) directory = directory.substr(0, slash);
     const std::string shell = directory + "\\astraforge_shell.exe";
-    const std::string arguments = "--template " + project.templateId;
-    const HINSTANCE result = ShellExecuteA(window, "open", shell.c_str(), arguments.c_str(), directory.c_str(),
+    std::string arguments = "--template " + project.templateId;
+    {
+      std::error_code code;
+      if (std::filesystem::exists(project.path + "\\scripts\\main.astra", code)) {
+        arguments += " --script scripts/main.astra";
+      }
+    }
+    const HINSTANCE result = ShellExecuteA(window, "open", shell.c_str(), arguments.c_str(), project.path.c_str(),
                                           SW_SHOWNORMAL);
     state.status = "OPENING " + project.name;
     if (reinterpret_cast<INT_PTR>(result) <= 32) state.status = "COULD NOT LAUNCH THE SHELL";

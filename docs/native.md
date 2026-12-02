@@ -27,6 +27,7 @@ Two render paths share one scene representation:
 | CPU renderer | HDR software rasteriser: near-plane clipping, backface culling, perspective-correct interpolation, depth buffer, shadow map with 3×3 PCF, GGX specular + Lambert diffuse, sampler-based albedo textures (sRGB→linear), hemisphere ambient, Fresnel sky reflection, distance fog, procedural sky with sun, **bloom**, ACES tone mapping, saturation/contrast/vignette, gamma encode, up to 3× SSAA, **multithreaded by screen bands** |
 | GPU renderer | **Direct3D 11**: runtime-compiled HLSL (GGX, PCF shadow map, sky, fog, textures), offscreen HDR render target, depth-only shadow pass, readback → same tone-mapping/post path as the CPU renderer. Falls back to WARP when there is no hardware device, so it renders headless in CI |
 | Physics | Rigid bodies (spheres/boxes): gravity, fixed substeps, ground and pair contacts with impulse resolution, restitution, Coulomb-ish friction, resting threshold, energy query. `--drop <seconds>` simulates a drop and renders the result |
+| Scripting | **AstraScript** — lexer, recursive-descent parser and tree-walking interpreter (`src/script.cpp`); `GameplayRuntime` (`src/gameplay.cpp`) binds node transforms by name and drives `update(dt)` from the frame loop |
 | Launcher / UI | Software UI canvas (rounded panels, gradients, glows, embedded 5x7 font, image blits, 2x supersampling), project browser that scans a projects folder, real project creation with a `project.astra` manifest, template cards, mouse + keyboard, Win32 launcher window |
 | Apps | `astraforge` CLI, `astraforge_launcher` (home screen, Windows), `astraforge_shell` (engine window: orbit/zoom, `F5` wireframe, `F6` shadows, `S` saves a PNG, `Esc` quits) |
 | Tests | Self-contained C++ suite (math, primitives, OBJ, PNG encode + decode, JSON/base64, glTF import, texture sampling, multithreaded vs serial equality, rasteriser, depth ordering, shadows, post) — over 72 000 assertions, zero test frameworks |
@@ -71,7 +72,7 @@ ctest --test-dir build-native --output-on-failure
 ```
 
 CLI flags: `--out --width --height --scene --obj --gltf/--glb --texture --yaw --pitch --distance
---ssaa --threads --wireframe --no-shadows --gpu --gpu-fallback --drop --template --home
+--ssaa --threads --wireframe --no-shadows --gpu --gpu-fallback --drop --template --home --script --seconds --version
 --new-project --projects --info`.
 
 Templates: `empty` (bare lit deck), `scene-3d` (geometry, PBR, shadows, sky, bloom) and `physics`
@@ -124,12 +125,15 @@ This is a real renderer and a real asset pipeline, but it is **not** yet Unreal/
    FBX/USD/Blender files, no JPEG/KTX2/Basis textures yet, no glTF animations/skins/morph targets
    (they are counted and reported, not played), no tangents/normal maps.
 3. **Runtime systems.** Physics is present but minimal (sphere/box bodies, gravity, ground and pair
-   contacts; no rotation/torque, joints, or continuous collision). No scripting/behaviour layer, no
+   contacts; no rotation/torque, joints, or continuous collision). Scripting is AstraScript only (no
+   arrays/maps/closures/`for`, no input/audio bindings, no hot reload; see [scripting](scripting.md)), no
    audio, no input mapping, no scene serialization format of our own.
 4. **Editor.** The launcher is real (templates, project creation, project list, open). `astraforge_shell`
    is still a viewer: no scene viewport gizmos, inspector or asset browser yet.
-5. **Scripting.** Gameplay is C++ code compiled against `astra_core`; the AstraScript VM is planned, not
-   shipped. See [scripting](scripting.md).
+5. **Scripting.** AstraScript is shipped and executes in the CLI and the shell (`--script`), but it is a
+   tree-walking interpreter with a small standard library. No bytecode compiler, no arrays/maps/closures,
+   no `for` loops, no string escapes, no input or audio bindings, no hot reload. See
+   [scripting](scripting.md).
 6. **Animation.** No skeletal or morph animation, no animation state machine, no timeline.
 7. **Scale.** Single directional light with one shadow map; no point/spot lights, no GI/probes, no
    post stack beyond bloom + tonemap/grade, no LOD/streaming, no instancing batching on the CPU path.

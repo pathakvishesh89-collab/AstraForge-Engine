@@ -23,7 +23,7 @@ would actually take to close.
 | Textures | Streaming, virtual texturing | Streaming + variants | Streaming + VRAM compression | **PNG, sRGB sampling (no mips yet)** |
 | Animation | Skeletal, morph, sequencer | Skeletal, timeline | Skeletal, AnimationTree | **None yet** |
 | Physics | Chaos (full) | PhysX (full) | Jolt/Godot Physics | **Sphere/box bodies, contacts, friction** |
-| Scripting | C++ / Blueprints / Verse | C# / Burst | GDScript / C# / GDExtension | **C++ modules; AstraScript VM planned** |
+| Scripting | C++ / Blueprints / Verse | C# / Burst | GDScript / C# / GDExtension | **AstraScript (own VM) + C++ modules** |
 | Editor | Full DCC-class editor | Full editor | Full editor | **Launcher (real) + viewer; scene editor planned** |
 | Platforms | Win/Mac/Linux/consoles/mobile | Same | Same | **Windows (shell + launcher), Linux CLI** |
 | Distribution | Source + binary | Closed | Source | **Source, custom license** |
@@ -36,6 +36,7 @@ would actually take to close.
 | **GPU coverage** | D3D11 offscreen renderer (hardware + WARP), CPU reference path | Vulkan + D3D12 backends, pipeline caching, GPU memory management, frame graph |
 | **Materials** | PBR metallic-roughness, base-colour textures, emissive, fog | Normal/ORM maps, tangents, IBL probes, shadow cascades, point/spot lights |
 | **Assets** | glTF 2.0/GLB + OBJ, PNG (own codec), JSON (own parser) | FBX/USD, KTX2/Basis, JPEG, asset database with GUIDs and hot reload |
+| **Scripting** | AstraScript interpreter (numbers/strings, functions, recursion, `if`/`while`, math stdlib, six scene bindings, step budget) — no arrays, maps, closures, input or audio | Bytecode compiler, arrays/maps, string library, input/physics bindings, hot reload, coroutines |
 | **Animation** | glTF animations are counted and reported, not played | Animation runtime, skinning (CPU + GPU), blending, state machine |
 | **Physics** | Rigid bodies with gravity, contacts, impulses, friction | Inertia tensors and rotation, joints/constraints, broadphase, CCD, character controller |
 | **Scripting** | C++ gameplay modules linking `astra_core` | Lexer → parser → bytecode VM, bindings, hot reload, editor attachment |
@@ -55,7 +56,8 @@ Nothing in this repository is a screenshot from another engine, and nothing is s
 
 ## 4. Roadmap
 
-1. **AstraScript VM** — a real interpreter with bindings, so gameplay no longer needs a rebuild.
+1. **AstraScript depth** — a bytecode compiler plus arrays/maps/closures/`for`, string library, input and
+   physics bindings, hot reload. (The interpreter itself now ships: gameplay no longer needs a rebuild.)
 2. **glTF animation + skinning** — play the animation tracks the importer already parses.
 3. **Native editor** — viewport, hierarchy, inspector, gizmos, save/load.
 4. **Vulkan backend** — portable GPU path beyond Windows.

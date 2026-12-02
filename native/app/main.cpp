@@ -17,6 +17,7 @@
 #include "astra/gltf.hpp"
 #include "astra/emblem.hpp"
 #include "astra/launcher.hpp"
+#include "astra/gameplay.hpp"
 #include "astra/gpu.hpp"
 #include "astra/physics.hpp"
 #include "astra/image.hpp"
@@ -26,6 +27,8 @@
 using namespace astra;
 
 namespace {
+
+constexpr const char* kEngineVersion = "1.3.0";
 
 struct Options {
   int width = 1600;
@@ -50,6 +53,8 @@ struct Options {
   std::string newProject;
   std::string projectsDir;
   std::string templateId;
+  std::string script;
+  float seconds = 3.0f;
 };
 
 void usage() {
@@ -73,6 +78,9 @@ void usage() {
             << "  --home <file.png>     render the launcher home screen instead of a 3D frame\n"
             << "  --new-project <name>  create a project folder from --template, then exit\n"
             << "  --projects <dir>      projects folder (default ~/AstraForge Projects)\n"
+            << "  --version             print the engine version\n"
+            << "  --script <file.astra> run an AstraScript gameplay script before rendering\n"
+            << "  --seconds <n>         simulated seconds for --script (default 3)\n"
             << "  --wireframe           draw triangle edges\n"
             << "  --no-shadows          disable the shadow map\n"
             << "  --info                print engine/capability information and exit\n";
@@ -107,6 +115,12 @@ bool parseArgs(int argc, char** argv, Options& options) {
     else if (arg == "--home") options.home = next("--home");
     else if (arg == "--new-project") options.newProject = next("--new-project");
     else if (arg == "--projects") options.projectsDir = next("--projects");
+    else if (arg == "--version" || arg == "-v") {
+      std::printf("AstraForge Engine %s (native)\n", kEngineVersion);
+      return 0;
+    }
+    else if (arg == "--script") options.script = next("--script");
+    else if (arg == "--seconds") options.seconds = static_cast<float>(std::atof(next("--seconds").c_str()));
     else if (arg == "--wireframe") options.wireframe = true;
     else if (arg == "--no-shadows") options.shadows = false;
     else if (arg == "--info") options.info = true;
@@ -377,6 +391,30 @@ int main(int argc, char** argv) {
     }
   }
   if (options.simulate > 0.0f) addDropDemo(scene, options.simulate);
+  if (!options.script.empty()) {
+    GameplayRuntime runtime;
+    runtime.scene = &scene;
+    std::string error;
+    if (!runtime.loadFile(options.script, &error)) {
+      std::fprintf(stderr, "script error: %s\n", error.c_str());
+      return 7;
+    }
+    if (!runtime.validate(&error)) {
+      std::fprintf(stderr, "script error: %s\n", error.c_str());
+      return 7;
+    }
+    const float dt = 1.0f / 60.0f;
+    const int steps = std::max(1, static_cast<int>(options.seconds / dt));
+    for (int i = 0; i < steps; i++) {
+      if (!runtime.tick(dt)) {
+        std::fprintf(stderr, "script runtime error: %s\n", runtime.lastError.c_str());
+        return 7;
+      }
+    }
+    std::printf("  script    %s (%d updates, %.2f s simulated)\n", options.script.c_str(), runtime.updates,
+                options.seconds);
+  }
+
   if (!options.texture.empty()) {
     std::string error;
     Image image = loadPng(options.texture, &error);

@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <vector>
 
+#include "astra/gameplay.hpp"
 #include "astra/gltf.hpp"
 #include "astra/image.hpp"
 #include "astra/json.hpp"
@@ -14,6 +15,7 @@
 #include "astra/physics.hpp"
 #include "astra/render.hpp"
 #include "astra/scene.hpp"
+#include "astra/script.hpp"
 
 #ifndef ASTRA_TEST_ASSET_DIR
 #define ASTRA_TEST_ASSET_DIR "tests/assets"
@@ -615,6 +617,162 @@ void testLauncher() {
 
 }  // namespace
 
+void testScripting() {
+  std::printf("AstraScript\n");
+
+  // --- arithmetic, precedence and host bindings ---
+  {
+    ScriptEngine engine;
+    engine.registerStandardLibrary();
+    int calls = 0;
+    engine.bind("record", [&](const std::vector<ScriptValue>& args, ScriptCallContext&) {
+      calls++;
+      return ScriptValue::numberValue(args.size());
+    });
+    std::string error;
+    const char* source = R"(
+let total = 0;
+
+fn add(a, b) { return a + b; }
+
+fn fib(n) {
+  if (n < 2) { return n; }
+  return fib(n - 1) + fib(n - 2);
+}
+
+fn update(dt) {
+  total = total + add(1, 2) * 3;   // 9 per tick
+  let i = 0;
+  while (i < 3) { record(i); i = i + 1; }
+  if (dt > 0.5 and total > 0) { total = 0; } else { total = total + 0; }
+  return total;
+}
+)";
+    CHECK(engine.load(source, &error));
+    CHECK(error.empty());
+    CHECK(engine.hasFunction("update"));
+    CHECK(engine.hasFunction("fib"));
+    CHECK(!engine.hasFunction("missing"));
+    CHECK(engine.functionNames().size() == 3);
+
+    ScriptValue result;
+    CHECK(engine.call("update", {ScriptValue::numberValue(0.016)}, &result, &error));
+    CHECK(result.type == ScriptType::Number);
+    CHECK_NEAR(result.number, 9.0, 1e-9);
+    CHECK(calls == 3);
+    CHECK(engine.call("update", {ScriptValue::numberValue(1.0)}, &result, &error));
+    CHECK_NEAR(result.number, 0.0, 1e-9);  // dt > 0.5 resets
+    CHECK(engine.call("fib", {ScriptValue::numberValue(12)}, &result, &error));
+    CHECK_NEAR(result.number, 144.0, 1e-9);
+    CHECK(engine.call("add", {ScriptValue::numberValue(2), ScriptValue::numberValue(3.5)}, &result, &error));
+    CHECK_NEAR(result.number, 5.5, 1e-9);
+  }
+
+  // --- maths library, strings, comparisons ---
+  {
+    ScriptEngine engine;
+    engine.registerStandardLibrary();
+    std::string error;
+    CHECK(engine.load(R"(
+fn compute() {
+  let a = clamp(12, 0, 10) + floor(2.9) + round(2.4) + abs(-4) + min(3, 8) + max(3, 8);
+  let b = sqrt(81) + pow(2, 10);
+  let text = "astra" + "-" + "forge";
+  let truth = (a == 29) and (b == 1033) and (text == "astra-forge") and not (1 > 2);
+  if (truth) { return a + b; }
+  return -1;
+}
+)", &error));
+    ScriptValue result;
+    CHECK(engine.call("compute", {}, &result, &error));
+    CHECK_NEAR(result.number, 1062.0, 1e-9);
+
+    CHECK(!engine.load(R"(fn bad() { return "unterminated; })", &error));
+    CHECK(error.find("string") != std::string::npos);
+  }
+
+  // --- errors are reported, not crash ---
+  {
+    ScriptEngine engine;
+    engine.registerStandardLibrary();
+    std::string error;
+    CHECK(!engine.load("fn broken( { return 1; }", &error));
+    CHECK(!error.empty());
+    CHECK(error.find("line") != std::string::npos);
+
+    CHECK(engine.load("fn boom() { let a = 1; a = a / 0; } fn nope() { return missingThing; }", &error));
+    ScriptValue result;
+    CHECK(!engine.call("boom", {}, &result, &error));
+    CHECK(error.find("division by zero") != std::string::npos);
+    CHECK(!engine.call("nope", {}, &result, &error));
+    CHECK(error.find("undefined") != std::string::npos);
+    CHECK(!engine.call("absent", {}, &result, &error));
+    CHECK(error.find("absent") != std::string::npos);
+
+    // An infinite loop is stopped by the step budget instead of hanging.
+    engine.setStepBudget(20000);
+    CHECK(engine.load("fn spin() { while (1 < 2) { let x = 1; } }", &error));
+    CHECK(!engine.call("spin", {}, &result, &error));
+    CHECK(error.find("budget") != std::string::npos);
+  }
+
+  // --- globals set from the host are visible to scripts ---
+  {
+    ScriptEngine engine;
+    std::string error;
+    CHECK(engine.load("fn read() { return speed * 2; }", &error));
+    engine.setGlobalNumber("speed", 4.5);
+    ScriptValue result;
+    CHECK(engine.call("read", {}, &result, &error));
+    CHECK_NEAR(result.number, 9.0, 1e-9);
+  }
+
+  // --- gameplay runtime drives real scene nodes ---
+  {
+    Scene scene;
+    const int mesh = scene.addMesh(makeCube(1.0f));
+    Node& hero = scene.addRoot("Hero");
+    hero.mesh = mesh;
+    Node& group = scene.addRoot("Group");
+    Node child;
+    child.name = "Child";
+    child.mesh = mesh;
+    group.children.push_back(child);
+
+    GameplayRuntime runtime;
+    runtime.scene = &scene;
+    std::string error;
+    const char* source = R"(
+fn update(dt) {
+  set_position("Hero", 1, 2, 3);
+  move("Hero", 0, 1, 0);
+  set_rotation_y("Child", time);
+  set_scale("Child", 2);
+  if (node_count() != 3) { return 0; }
+  return frame;
+}
+)";
+    CHECK(runtime.loadSource(source, &error));
+    CHECK(runtime.validate(&error));
+    CHECK(runtime.tick(0.5f));
+    CHECK(runtime.tick(0.5f));
+    CHECK(runtime.updates == 2);
+    CHECK_NEAR(runtime.time, 1.0, 1e-6);
+    CHECK_NEAR(scene.roots[0].transform.position.x, 1.0, 1e-6);
+    CHECK_NEAR(scene.roots[0].transform.position.y, 3.0, 1e-6);
+    CHECK_NEAR(scene.roots[0].transform.position.z, 3.0, 1e-6);
+    CHECK_NEAR(scene.roots[1].children[0].transform.scale.x, 2.0, 1e-6);
+    CHECK_NEAR(scene.roots[1].children[0].transform.rotation.y, std::sin(0.5f), 1e-6);
+
+    // Unknown nodes and a missing update() are clean errors.
+    CHECK(runtime.loadSource("fn update(dt) { set_position(\"Ghost\", 0, 0, 0); }", &error));
+    CHECK(!runtime.tick(0.016f));
+    CHECK(runtime.lastError.find("Ghost") != std::string::npos);
+    CHECK(runtime.loadSource("fn start() { return 1; }", &error));
+    CHECK(!runtime.validate(&error));
+  }
+}
+
 int main() {
   std::printf("AstraForge native tests\n");
   testMath();
@@ -627,6 +785,7 @@ int main() {
   testThreads();
   testPhysics();
   testLauncher();
+  testScripting();
   testRasterizer();
   testShadowsAndPost();
   testSceneBounds();

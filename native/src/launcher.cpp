@@ -206,6 +206,47 @@ bool readProjectManifest(const std::string& path, ProjectEntry& out, std::string
   return true;
 }
 
+namespace {
+
+std::string templateScript(const std::string& templateId) {
+  if (templateId == "physics") {
+    return "// AstraScript — runs every frame while this project is open.\n"
+           "// The launcher created this file; edit it and press any key to reload.\n"
+           "\n"
+           "fn update(dt) {\n"
+           "  set_rotation_y(\"Ball 1\", time * 0.9);\n"
+           "  set_rotation_y(\"Ball 2\", time * -1.2);\n"
+           "  set_position(\"Ball 3\", -1.2, 0.4 + sin(time) * 0.2, 0);\n"
+           "}\n";
+  }
+  if (templateId == "empty") {
+    return "// AstraScript — a fresh scene with one node called \"Deck\".\n"
+           "// Add nodes in C++ (astra/scene.hpp) or move the ones you have here.\n"
+           "\n"
+           "let angle = 0;\n"
+           "\n"
+           "fn update(dt) {\n"
+           "  angle = angle + dt * 0.4;\n"
+           "  set_rotation_y(\"Deck\", angle);\n"
+           "}\n";
+  }
+  return "// AstraScript — the scene-3d starter script.\n"
+         "// update(dt) runs at 60 Hz with dt in seconds; time is the total runtime.\n"
+         "\n"
+         "let spin = 0;\n"
+         "let bob = 0;\n"
+         "\n"
+         "fn update(dt) {\n"
+         "  spin = spin + dt * 0.9;\n"
+         "  bob = bob + dt * 2.2;\n"
+         "  set_position(\"Hero Sphere\", 0, 1.05 + sin(bob) * 0.3, 0);\n"
+         "  set_rotation_y(\"Crates\", spin);\n"
+         "  set_scale(\"Energy Core\", 1 + sin(bob * 1.3) * 0.15);\n"
+         "}\n";
+}
+
+}  // namespace
+
 bool createProject(LauncherState& state, const std::string& name, const std::string& templateId,
                    std::string* error) {
   if (!isValidProjectName(name)) {
@@ -244,12 +285,20 @@ bool createProject(LauncherState& state, const std::string& name, const std::str
     stream << manifest;
   }
   {
+    std::error_code scriptCode;
+    fs::create_directories(directory / "scripts", scriptCode);
+    std::ofstream stream(directory / "scripts" / "main.astra");
+    if (stream) stream << templateScript(templateId);
+  }
+  {
     std::ofstream stream(directory / "README.md");
     if (stream) {
       stream << "# " << name << "\n\nCreated with the AstraForge native engine (template: " << templateId
-             << ").\n\nLaunch it from the AstraForge launcher, or render a frame from the command line:\n\n```\n"
+             << ").\n\nOpen it from the AstraForge launcher, or run it from the command line:\n\n```\n"
                 "astraforge --template "
-             << templateId << " --width 1600 --height 900 --out frame.png\n```\n";
+             << templateId << " --script scripts/main.astra --width 1600 --height 900 --out frame.png\n```\n"
+             << "\nThe project script lives in `scripts/main.astra` and runs every frame "
+                "(`fn update(dt)`), see `docs/scripting.md`.\n";
     }
   }
   refreshProjects(state);

@@ -17,12 +17,14 @@
 #include <windowsx.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cwchar>
 #include <string>
 #include <vector>
 
+#include "astra/gameplay.hpp"
 #include "astra/image.hpp"
 #include "astra/physics.hpp"
 #include "astra/render.hpp"
@@ -51,6 +53,9 @@ struct AppState {
   POINT lastMouse{0, 0};
   int frames = 0;
   double lastStatsMs = 0.0;
+  GameplayRuntime gameplay;
+  bool scriptRunning = false;
+  std::chrono::steady_clock::time_point lastTick{};
 };
 
 AppState g_state;
@@ -172,11 +177,23 @@ void savePng() {
 LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
   switch (message) {
     case WM_CREATE:
-      SetTimer(hwnd, 1, 40, nullptr);
+      SetTimer(hwnd, 1, 16, nullptr);
       return 0;
-    case WM_TIMER:
+    case WM_TIMER: {
+      if (g_state.scriptRunning) {
+        const auto now = std::chrono::steady_clock::now();
+        float dt = std::chrono::duration<float>(now - g_state.lastTick).count();
+        g_state.lastTick = now;
+        dt = clampf(dt, 0.0f, 0.1f);
+        if (!g_state.gameplay.tick(dt)) {
+          g_state.scriptRunning = false;
+          std::string message = "AstraScript stopped:\n" + g_state.gameplay.lastError;
+          MessageBoxA(hwnd, message.c_str(), "AstraForge", MB_OK | MB_ICONWARNING);
+        }
+      }
       renderFrame(hwnd);
       return 0;
+    }
     case WM_PAINT: {
       PAINTSTRUCT paint;
       HDC dc = BeginPaint(hwnd, &paint);
@@ -298,10 +315,12 @@ std::string narrow(const wchar_t* value) {
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
   std::string templateId = "scene-3d";
+  std::string scriptPath;
   int argumentCount = 0;
   if (LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount)) {
     for (int i = 1; i + 1 < argumentCount; i++) {
       if (narrow(arguments[i]) == "--template") templateId = narrow(arguments[i + 1]);
+      else if (narrow(arguments[i]) == "--script") scriptPath = narrow(arguments[i + 1]);
     }
     LocalFree(arguments);
   }
@@ -314,6 +333,17 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
   }
   g_state.framebuffer.resize(g_state.width, g_state.height);
   updateCamera();
+
+  std::string scriptError;
+  if (!scriptPath.empty()) {
+    g_state.gameplay.scene = &g_state.scene;
+    if (!g_state.gameplay.loadFile(scriptPath, &scriptError)) {
+      MessageBoxA(nullptr, scriptError.c_str(), "AstraScript error", MB_OK | MB_ICONERROR);
+    } else {
+      g_state.scriptRunning = true;
+      g_state.lastTick = std::chrono::steady_clock::now();
+    }
+  }
 
   const wchar_t* className = L"AstraForgeNativeWindow";
   WNDCLASSW windowClass = {};
