@@ -157,22 +157,21 @@ packaging with native menus/dialogs; CI that packages and headlessly boots the a
 | M3 — Renderer depth | WebGPU backend with compute: clustered lights, TAA, SSAO/SSR, volumetrics, GPU particles, point/spot shadows, LOD + instancing, GPU timings | Turns "looks decent" into "looks modern" |
 | M4 — Editor depth | Prefabs/instancing, material graph, animation timeline, terrain, UI builder, navmesh bake, build/export settings | Makes the editor feel complete instead of a viewer |
 | M5 — Runtime and platforms | Standalone player export (Windows/Linux/Web), asset cooker, C#-style scripting or embedded Lua/QuickJS, networking | Turns the editor into a tool that ships games |
-| M6 — Native core | C++/Rust core with Vulkan/DX12 backends, shared scene format | The only route to console-class performance. **Started**: `native/` ships a dependency-free C++20 core with a software rasterizer, OBJ import, PNG output and a Win32 shell — see [native engine](native.md) |
+| M6 — Native core | C++/Rust core with Vulkan/DX12 backends, shared scene format | The only route to console-class performance. **In progress**: `native/` ships a dependency-free C++20 core with a software rasterizer *and* a Direct3D 11 backend (hardware + WARP), glTF 2.0/GLB + OBJ import, PNG encoder/decoder, textures, PBR + shadows + bloom, band-parallel threading and a Win32 shell — see [native engine](native.md) |
 
 ## 9. The native question, answered directly
 
-A native C++/Vulkan engine is **not** something this environment can produce honestly: there is no
-Vulkan/DX12 SDK, no GPU, no Windows toolchain, and no way to verify a single rendered frame. Any
-"native engine" generated here would be unbuildable, untestable source — worse than a working
-application.
+A native engine was started in this repository instead of being argued about, and every claim about
+it is checked by CI on two platforms:
 
-What is available and verified today:
+- `native/` is a dependency-free C++20 engine core: software rasterizer **and** Direct3D 11 backend,
+  glTF 2.0/GLB + OBJ import, PNG encode *and* decode (own inflate), textures, PBR shading, shadow
+  map with PCF, bloom, ACES, SSAA, multithreaded rasterisation, Win32 window shell.
+- CI builds it with gcc and MSVC, runs ~72 000 assertions, imports a glTF asset, renders a frame with
+  the CPU rasterizer, and renders another frame through **Direct3D 11 on WARP** — so the GPU path is
+  executed, not merely compiled.
+- What it still is not: Vulkan/D3D12, skeletal animation, physics, scripting, audio, a native editor,
+  or console-class performance. Those are listed honestly in [native engine](native.md).
 
-- a working Windows `.exe` that boots the editor and renders with WebGL2 (CI proves the packaged
-  app mounts and acquires a WebGL2 context),
-- a real glTF importer with tests,
-- honest documentation of every gap in this file.
-
-If the target is genuinely Unreal/Godot class, the correct next move is M2 → M3 in the table above
-inside this codebase, or a deliberate restart on a native stack with a GPU machine and months of
-work. Both are legitimate; pretending the second already happened is not.
+The TS/WebGL2 engine remains shipped as the editor application; the native core is the path that
+replaces it, and it is no longer a promise — it has builds, tests and frames behind it.
