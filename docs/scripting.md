@@ -9,6 +9,7 @@ a script.
 
 ```
 samples/orbit.astra  →  astraforge --script samples/orbit.astra --seconds 3 --out frame.png
+samples/bounce.astra →  astraforge --script samples/bounce.astra --seconds 2 --out bounce.png
 ```
 
 ---

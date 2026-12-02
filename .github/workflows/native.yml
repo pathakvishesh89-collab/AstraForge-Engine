@@ -67,7 +67,7 @@ jobs:
         run: |
           ./build-native/astraforge --script native/samples/orbit.astra --seconds 2 --width 640 --height 360 --out scripted.png | tee script.log
           grep -Eq "script .*\([1-9][0-9]* updates" script.log
-          ./build-native/astraforge --script native/samples/bounce.astra --seconds 1 --width 320 --height 180 --out bounce.png | tee bounce.log
+          ./build-native/astraforge --script native/samples/bounce.astra --seconds 2 --width 320 --height 180 --out bounce.png | tee bounce.log
           grep -q "bounce 1" bounce.log
           test -s scripted.png
 
