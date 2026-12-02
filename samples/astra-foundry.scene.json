@@ -1,0 +1,3204 @@
+{
+  "format": "astraforge.scene",
+  "version": 1,
+  "name": "Astra Foundry",
+  "settings": {
+    "sky": {
+      "sunDirection": [
+        -0.41941323192584123,
+        -0.5791897012309236,
+        -0.6990220532097353
+      ],
+      "sunColor": [
+        1,
+        0.6444796819705821,
+        0.3564001441459435,
+        1
+      ],
+      "sunIntensity": 4.6,
+      "skyTop": [
+        0.003676507324047436,
+        0.010329823029626938,
+        0.025186859627361627,
+        1
+      ],
+      "skyHorizon": [
+        0.29177064981753587,
+        0.4232676699860717,
+        0.5520114015120001,
+        1
+      ],
+      "groundColor": [
+        0.014443843596092545,
+        0.018500220128379697,
+        0.025186859627361627,
+        1
+      ],
+      "sunSize": 0.028,
+      "ambient": 0.68,
+      "haze": 0.5
+    },
+    "fog": {
+      "enabled": true,
+      "color": [
+        0.2232279573168085,
+        0.31398871337571754,
+        0.4178850708481375,
+        1
+      ],
+      "density": 0.0105,
+      "height": 0,
+      "heightFalloff": 0.22
+    },
+    "shadows": {
+      "enabled": true,
+      "distance": 55,
+      "bias": 0.0009,
+      "normalBias": 0.02,
+      "softness": 1.35
+    },
+    "post": {
+      "bloom": true,
+      "bloomIntensity": 0.62,
+      "bloomThreshold": 1,
+      "exposure": 1.04,
+      "vignette": 0.34,
+      "fxaa": true,
+      "toneMapping": "aces",
+      "saturation": 1.04,
+      "contrast": 1.02
+    },
+    "gravity": [
+      0,
+      -19.62,
+      0
+    ],
+    "background": "sky",
+    "backgroundColor": [
+      0.003346535763899161,
+      0.005181516702338386,
+      0.009134058702220787,
+      1
+    ],
+    "lightIntensity": 1
+  },
+  "entities": [
+    {
+      "id": 1,
+      "name": "Ground",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          90,
+          1,
+          90
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:plane",
+            "material": "deck",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "static",
+            "mass": 1,
+            "friction": 0.55,
+            "restitution": 0.1,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Deck Stripe 1",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -9,
+          0.012,
+          -7.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.4,
+          0.02,
+          0.35
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "hazard",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Deck Stripe 2",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -3,
+          0.012,
+          -7.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.4,
+          0.02,
+          0.35
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "hazard",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Deck Stripe 3",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          3,
+          0.012,
+          -7.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.4,
+          0.02,
+          0.35
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "hazard",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Deck Stripe 4",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          9,
+          0.012,
+          -7.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.4,
+          0.02,
+          0.35
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "hazard",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Main Platform",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0.28,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          9,
+          0.56,
+          9
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cylinder",
+            "material": "metal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "static",
+            "mass": 1,
+            "friction": 0.55,
+            "restitution": 0.1,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        },
+        {
+          "type": "BoxCollider",
+          "properties": {
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Platform Ring",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0.6,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          8.6,
+          8.6,
+          8.6
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:torus",
+            "material": "emit-orange",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Column 1",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          15.285383826009696,
+          3.2,
+          4.728323306581433
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.1,
+          6.4,
+          1.1
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cylinder",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Column Base 1",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          15.285383826009696,
+          0.2,
+          4.728323306581433
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.2,
+          0.4,
+          2.2
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Column Lamp 1",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          15.285383826009696,
+          6.5,
+          4.728323306581433
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.32,
+          0.32,
+          0.32
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-cyan",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              0.12477181756095049,
+              0.6866853124353134,
+              1,
+              1
+            ],
+            "intensity": 9,
+            "range": 9,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Column 2",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          3.5478438121992917,
+          3.2,
+          15.601692353210892
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.1,
+          6.4,
+          1.1
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cylinder",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Column Base 2",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          3.5478438121992917,
+          0.2,
+          15.601692353210892
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.2,
+          0.4,
+          2.2
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Column Lamp 2",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          3.5478438121992917,
+          6.5,
+          15.601692353210892
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.32,
+          0.32,
+          0.32
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-cyan",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              0.12477181756095049,
+              0.6866853124353134,
+              1,
+              1
+            ],
+            "intensity": 9,
+            "range": 9,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Column 3",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -11.737540013810401,
+          3.2,
+          10.873369046629463
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.1,
+          6.4,
+          1.1
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cylinder",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Column Base 3",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -11.737540013810401,
+          0.2,
+          10.873369046629463
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.2,
+          0.4,
+          2.2
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Column Lamp 3",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -11.737540013810401,
+          6.5,
+          10.873369046629463
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.32,
+          0.32,
+          0.32
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-cyan",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              0.12477181756095049,
+              0.6866853124353134,
+              1,
+              1
+            ],
+            "intensity": 9,
+            "range": 9,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Column 4",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -15.285383826009697,
+          3.2,
+          -4.728323306581428
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.1,
+          6.4,
+          1.1
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cylinder",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Column Base 4",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -15.285383826009697,
+          0.2,
+          -4.728323306581428
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.2,
+          0.4,
+          2.2
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Column Lamp 4",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -15.285383826009697,
+          6.5,
+          -4.728323306581428
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.32,
+          0.32,
+          0.32
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-cyan",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              0.12477181756095049,
+              0.6866853124353134,
+              1,
+              1
+            ],
+            "intensity": 9,
+            "range": 9,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Column 5",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -3.5478438121993,
+          3.2,
+          -15.60169235321089
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.1,
+          6.4,
+          1.1
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cylinder",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Column Base 5",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -3.5478438121993,
+          0.2,
+          -15.60169235321089
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.2,
+          0.4,
+          2.2
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "name": "Column Lamp 5",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -3.5478438121993,
+          6.5,
+          -15.60169235321089
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.32,
+          0.32,
+          0.32
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-cyan",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              0.12477181756095049,
+              0.6866853124353134,
+              1,
+              1
+            ],
+            "intensity": 9,
+            "range": 9,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Column 6",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          11.737540013810404,
+          3.2,
+          -10.87336904662946
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.1,
+          6.4,
+          1.1
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cylinder",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Column Base 6",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          11.737540013810404,
+          0.2,
+          -10.87336904662946
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.2,
+          0.4,
+          2.2
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "name": "Column Lamp 6",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          11.737540013810404,
+          6.5,
+          -10.87336904662946
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.32,
+          0.32,
+          0.32
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-cyan",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              0.12477181756095049,
+              0.6866853124353134,
+              1,
+              1
+            ],
+            "intensity": 9,
+            "range": 9,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "name": "Gantry Beam A",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          7.6,
+          -9
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          22,
+          0.5,
+          0.6
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "name": "Gantry Beam B",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          7.6,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          22,
+          0.5,
+          0.6
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "name": "Gantry Cross",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          7.6,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.6,
+          0.5,
+          18
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "name": "Crane Pylon",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          2.2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.9,
+          3.4,
+          0.9
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cylinder",
+            "material": "forge-steel",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "name": "Crane Base",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0.55,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.5,
+          0.6,
+          1.5
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cylinder",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "name": "Crane Root",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          4.05,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": []
+    },
+    {
+      "id": 32,
+      "name": "Crane Arm",
+      "parent": 31,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "ScriptComponent",
+          "properties": {
+            "script": "script:crane",
+            "enabled": true
+          },
+          "props": {
+            "speed": 0.42,
+            "swing": 0.75,
+            "reach": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "name": "Crane Arm Mesh",
+      "parent": 32,
+      "active": true,
+      "transform": {
+        "position": [
+          2.1,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          4.2,
+          0.34,
+          0.5
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "forge-steel",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "name": "Crane Elbow",
+      "parent": 32,
+      "active": true,
+      "transform": {
+        "position": [
+          4.2,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": []
+    },
+    {
+      "id": 35,
+      "name": "Crane Forearm",
+      "parent": 34,
+      "active": true,
+      "transform": {
+        "position": [
+          1.4,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.8,
+          0.28,
+          0.4
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "metal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "name": "Crane Emitter",
+      "parent": 34,
+      "active": true,
+      "transform": {
+        "position": [
+          2.9,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.42,
+          0.42,
+          0.42
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-orange",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "name": "Crane Light",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          4.6,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              1,
+              0.4341536361747489,
+              0.13286832155381798,
+              1
+            ],
+            "intensity": 42,
+            "range": 20,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "name": "Crate 1",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -2.4,
+          0.95,
+          1.6
+        ],
+        "rotation": [
+          0,
+          0.10452846326765347,
+          0,
+          0.9945218953682733
+        ],
+        "scale": [
+          1.15,
+          1.15,
+          1.15
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "hazard",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "dynamic",
+            "mass": 3.650099999999999,
+            "friction": 0.62,
+            "restitution": 0.08,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        },
+        {
+          "type": "BoxCollider",
+          "properties": {
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "name": "Crate 2",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -1.1,
+          2.3,
+          1.4
+        ],
+        "rotation": [
+          0,
+          -0.06975647374412532,
+          0,
+          0.9975640502598244
+        ],
+        "scale": [
+          1.15,
+          1.15,
+          1.15
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "crate",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "dynamic",
+            "mass": 3.650099999999999,
+            "friction": 0.62,
+            "restitution": 0.08,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        },
+        {
+          "type": "BoxCollider",
+          "properties": {
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "name": "Crate 3",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          1.7,
+          0.95,
+          2.1
+        ],
+        "rotation": [
+          0,
+          0.20791169081775934,
+          0,
+          0.9781476007338057
+        ],
+        "scale": [
+          1.15,
+          1.15,
+          1.15
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "crate",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "dynamic",
+            "mass": 3.650099999999999,
+            "friction": 0.62,
+            "restitution": 0.08,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        },
+        {
+          "type": "BoxCollider",
+          "properties": {
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "name": "Crate 4",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          2.6,
+          0.95,
+          0.1
+        ],
+        "rotation": [
+          0,
+          -0.15643446504023087,
+          0,
+          0.9876883405951378
+        ],
+        "scale": [
+          1.15,
+          1.15,
+          1.15
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "hazard",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "dynamic",
+            "mass": 3.650099999999999,
+            "friction": 0.62,
+            "restitution": 0.08,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        },
+        {
+          "type": "BoxCollider",
+          "properties": {
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "name": "Crate 5",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -3.4,
+          0.95,
+          -1.2
+        ],
+        "rotation": [
+          0,
+          0.05233595624294382,
+          0,
+          0.9986295347545736
+        ],
+        "scale": [
+          1.15,
+          1.15,
+          1.15
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "crate",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "dynamic",
+            "mass": 3.650099999999999,
+            "friction": 0.62,
+            "restitution": 0.08,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        },
+        {
+          "type": "BoxCollider",
+          "properties": {
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "name": "Crate 6",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0.5,
+          2.3,
+          1.8
+        ],
+        "rotation": [
+          0,
+          0.3420201433256687,
+          0,
+          0.9396926207859084
+        ],
+        "scale": [
+          1.15,
+          1.15,
+          1.15
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "crate",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "dynamic",
+            "mass": 3.650099999999999,
+            "friction": 0.62,
+            "restitution": 0.08,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        },
+        {
+          "type": "BoxCollider",
+          "properties": {
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "offset": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "name": "Forge Sphere 1",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -1.4,
+          3.4,
+          -1.8
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.62,
+          0.62,
+          0.62
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "gold",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "dynamic",
+            "mass": 2.2,
+            "friction": 0.5,
+            "restitution": 0.35,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        },
+        {
+          "type": "ScriptComponent",
+          "properties": {
+            "script": "script:pulse",
+            "enabled": true
+          },
+          "props": {
+            "speed": 1.8,
+            "min": 1,
+            "max": 1.08
+          }
+        },
+        {
+          "type": "SphereCollider",
+          "properties": {
+            "radius": 0.5,
+            "offset": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "name": "Forge Sphere 2",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0.30000000000000004,
+          4.3,
+          -2.4
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.62,
+          0.62,
+          0.62
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "copper",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "dynamic",
+            "mass": 2.2,
+            "friction": 0.5,
+            "restitution": 0.35,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        },
+        {
+          "type": "ScriptComponent",
+          "properties": {
+            "script": "script:pulse",
+            "enabled": true
+          },
+          "props": {
+            "speed": 2.2,
+            "min": 1,
+            "max": 1.08
+          }
+        },
+        {
+          "type": "SphereCollider",
+          "properties": {
+            "radius": 0.5,
+            "offset": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "name": "Forge Sphere 3",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          2,
+          5.2,
+          -3
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.62,
+          0.62,
+          0.62
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "gold",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "RigidBody",
+          "properties": {
+            "type": "dynamic",
+            "mass": 2.2,
+            "friction": 0.5,
+            "restitution": 0.35,
+            "linearDamping": 0.03,
+            "angularDamping": 0.08,
+            "gravityScale": 1,
+            "useGravity": true,
+            "continuous": false
+          }
+        },
+        {
+          "type": "ScriptComponent",
+          "properties": {
+            "script": "script:pulse",
+            "enabled": true
+          },
+          "props": {
+            "speed": 2.6,
+            "min": 1,
+            "max": 1.08
+          }
+        },
+        {
+          "type": "SphereCollider",
+          "properties": {
+            "radius": 0.5,
+            "offset": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "name": "Energy Core",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          1.3,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.9,
+          0.9,
+          0.9
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "ember",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              1,
+              0.25415209433082675,
+              0.04518620438567554,
+              1
+            ],
+            "intensity": 34,
+            "range": 16,
+            "enabled": true
+          }
+        },
+        {
+          "type": "ScriptComponent",
+          "properties": {
+            "script": "script:pulse",
+            "enabled": true
+          },
+          "props": {
+            "speed": 2.4,
+            "min": 0.82,
+            "max": 1.15
+          }
+        },
+        {
+          "type": "AudioSource",
+          "properties": {
+            "sound": "hum",
+            "volume": 0.22,
+            "loop": true,
+            "spatial": true,
+            "playOnStart": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "name": "Warning Beacon",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -6.5,
+          1.1,
+          5.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.3,
+          0.3,
+          0.3
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-orange",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              1,
+              0.33716361504833037,
+              0.06847816984440017,
+              1
+            ],
+            "intensity": 32,
+            "range": 13,
+            "enabled": true
+          }
+        },
+        {
+          "type": "ScriptComponent",
+          "properties": {
+            "script": "script:flicker",
+            "enabled": true
+          },
+          "props": {
+            "base": 32,
+            "amount": 0.55,
+            "speed": 7
+          }
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "name": "Turret Base",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          7.6,
+          0.65,
+          -5.4
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.8,
+          1.3,
+          1.8
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cylinder",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "name": "Turret Root",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          7.6,
+          1.55,
+          -5.4
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": []
+    },
+    {
+      "id": 51,
+      "name": "Turret Head",
+      "parent": 50,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.1,
+          0.7,
+          1.1
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "metal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "ScriptComponent",
+          "properties": {
+            "script": "script:turret",
+            "enabled": true
+          },
+          "props": {
+            "targetName": "Beacon",
+            "range": 34
+          }
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "name": "Turret Barrel",
+      "parent": 50,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          -0.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.34,
+          0.34,
+          1.9
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "forge-steel",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "name": "Turret Eye",
+      "parent": 50,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          -1.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.22,
+          0.22,
+          0.22
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-cyan",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "name": "Turret Light",
+      "parent": 50,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SpotLight",
+          "properties": {
+            "color": [
+              0.27467731206038465,
+              0.7912979403326302,
+              1,
+              1
+            ],
+            "intensity": 70,
+            "range": 26,
+            "innerAngle": 12,
+            "outerAngle": 26,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 55,
+      "name": "Beacon",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -7,
+          2.6,
+          -4
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.55,
+          0.55,
+          0.55
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-cyan",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              0.12477181756095049,
+              0.6866853124353134,
+              1,
+              1
+            ],
+            "intensity": 18,
+            "range": 14,
+            "enabled": true
+          }
+        },
+        {
+          "type": "ScriptComponent",
+          "properties": {
+            "script": "script:beacon",
+            "enabled": true
+          },
+          "props": {
+            "speed": 7.5,
+            "hover": 2.6
+          }
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "name": "Survey Drone",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          -5.5,
+          3.6,
+          3.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.5,
+          1.5,
+          1.5
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:torus",
+            "material": "metal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "AnimationPlayer",
+          "properties": {
+            "clip": "anim:drone-hover",
+            "speed": 1,
+            "playing": true,
+            "loop": true,
+            "time": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "name": "Drone Core",
+      "parent": 56,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.3,
+          0.3,
+          0.3
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-cyan",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "name": "Drone Fin A",
+      "parent": 56,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          1.1
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.12,
+          0.28,
+          0.8
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "name": "Drone Fin B",
+      "parent": 56,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          -1.1
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.12,
+          0.28,
+          0.8
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:cube",
+            "material": "darkmetal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "name": "Orbit Rig",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": []
+    },
+    {
+      "id": 61,
+      "name": "Orbit Light",
+      "parent": 60,
+      "active": true,
+      "transform": {
+        "position": [
+          6,
+          3.2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.24,
+          0.24,
+          0.24
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:sphere",
+            "material": "emit-cyan",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "PointLight",
+          "properties": {
+            "color": [
+              0.19461783044157582,
+              0.6795424696330938,
+              1,
+              1
+            ],
+            "intensity": 16,
+            "range": 12,
+            "enabled": true
+          }
+        },
+        {
+          "type": "ScriptComponent",
+          "properties": {
+            "script": "script:orbit",
+            "enabled": true
+          },
+          "props": {
+            "radius": 6.5,
+            "speed": 0.4,
+            "height": 3.4,
+            "wobble": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "name": "Accent Ring",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          9.5,
+          2.4,
+          4.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0.1908089953765448,
+          0.981627183447664
+        ],
+        "scale": [
+          2.4,
+          2.4,
+          2.4
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:torus",
+            "material": "copper",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        },
+        {
+          "type": "ScriptComponent",
+          "properties": {
+            "script": "script:bob",
+            "enabled": true
+          },
+          "props": {
+            "amplitude": 0.12,
+            "speed": 0.9,
+            "spin": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "name": "Accent Ring Small",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          9.5,
+          2.4,
+          4.5
+        ],
+        "rotation": [
+          0.6293203910498375,
+          0,
+          0,
+          0.7771459614569711
+        ],
+        "scale": [
+          1.4,
+          1.4,
+          1.4
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "mesh": "primitive:torus",
+            "material": "metal",
+            "castShadow": true,
+            "receiveShadow": true,
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "name": "Main Camera",
+      "parent": null,
+      "active": true,
+      "transform": {
+        "position": [
+          13.5,
+          8.4,
+          15.5
+        ],
+        "rotation": [
+          -0.24024785225689174,
+          -0.012384576175829496,
+          0.08894599563688903,
+          0.9665486028229818
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "Camera",
+          "properties": {
+            "fov": 52,
+            "near": 0.1,
+            "far": 1500,
+            "primary": true
+          }
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "id": "forge-steel",
+      "name": "Forge Steel",
+      "albedo": [
+        0.47353149614800955,
+        0.5332764040105052,
+        0.6038273388553378,
+        1
+      ],
+      "metallic": 0.95,
+      "roughness": 0.27,
+      "emissive": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissiveStrength": 0,
+      "albedoTexture": "tex:brushed",
+      "normalTexture": "",
+      "roughnessTexture": "",
+      "uvScale": [
+        2,
+        2
+      ],
+      "normalStrength": 1,
+      "opacity": 1,
+      "transparent": false,
+      "doubleSided": false,
+      "unlit": false,
+      "castShadow": true,
+      "ao": 1
+    },
+    {
+      "id": "ember",
+      "name": "Ember Core",
+      "albedo": [
+        1,
+        0.19806931955994886,
+        0.026241221894849898,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.4,
+      "emissive": [
+        1,
+        0.25415209433082675,
+        0.03560131487502034,
+        1
+      ],
+      "emissiveStrength": 14,
+      "albedoTexture": "",
+      "normalTexture": "",
+      "roughnessTexture": "",
+      "uvScale": [
+        1,
+        1
+      ],
+      "normalStrength": 1,
+      "opacity": 1,
+      "transparent": false,
+      "doubleSided": false,
+      "unlit": false,
+      "castShadow": true,
+      "ao": 1
+    },
+    {
+      "id": "crate",
+      "name": "Cargo Crate",
+      "albedo": [
+        0.15292615199615017,
+        0.18116424424986022,
+        0.21952619972926923,
+        1
+      ],
+      "metallic": 0.35,
+      "roughness": 0.58,
+      "emissive": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissiveStrength": 0,
+      "albedoTexture": "tex:cell",
+      "normalTexture": "",
+      "roughnessTexture": "",
+      "uvScale": [
+        2,
+        2
+      ],
+      "normalStrength": 1,
+      "opacity": 1,
+      "transparent": false,
+      "doubleSided": false,
+      "unlit": false,
+      "castShadow": true,
+      "ao": 1
+    },
+    {
+      "id": "deck",
+      "name": "Deck Panel",
+      "albedo": [
+        0.2581828529215958,
+        0.29177064981753587,
+        0.33245153634617935,
+        1
+      ],
+      "metallic": 0.24,
+      "roughness": 0.55,
+      "emissive": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissiveStrength": 0,
+      "albedoTexture": "tex:panel",
+      "normalTexture": "tex:panel-normal",
+      "roughnessTexture": "",
+      "uvScale": [
+        26,
+        26
+      ],
+      "normalStrength": 0.85,
+      "opacity": 1,
+      "transparent": false,
+      "doubleSided": false,
+      "unlit": false,
+      "castShadow": true,
+      "ao": 1
+    }
+  ],
+  "scripts": [
+    {
+      "id": "script:orbit",
+      "name": "Orbit",
+      "description": "Moves the entity in a circle around its parent origin.",
+      "source": "// Orbit — circles around the parent origin\nconst defaults = {\n  radius: 6.0,\n  speed: 0.55,\n  height: 3.2,\n  wobble: 0.6,\n};\n\nlet t = 0;\n\nfunction onStart(ctx) {\n  t = ctx.random() * Math.PI * 2;\n}\n\nfunction onUpdate(dt, ctx) {\n  t += dt * ctx.speed;\n  ctx.transform.position.set(\n    Math.cos(t) * ctx.radius,\n    ctx.height + Math.sin(t * 1.7) * ctx.wobble,\n    Math.sin(t) * ctx.radius\n  );\n}\n"
+    },
+    {
+      "id": "script:bob",
+      "name": "Bob & Spin",
+      "description": "Gentle vertical bobbing plus a constant Y spin.",
+      "source": "// Bob & Spin\nconst defaults = {\n  amplitude: 0.28,\n  speed: 1.7,\n  spin: 22,\n};\n\nlet baseY = 0;\nlet t = 0;\n\nfunction onStart(ctx) {\n  baseY = ctx.transform.position.y;\n}\n\nfunction onUpdate(dt, ctx) {\n  t += dt * ctx.speed;\n  ctx.transform.position.y = baseY + Math.sin(t) * ctx.amplitude;\n  const yaw = ctx.transform.rotation.toEuler(new Ast.Vec3()).y;\n  ctx.transform.rotation.copy(\n    Ast.Quat.fromEuler(0, yaw + (ctx.spin * Math.PI / 180) * dt, 0)\n  );\n}\n"
+    },
+    {
+      "id": "script:crane",
+      "name": "Crane Arm",
+      "description": "Sine-driven two-joint robotic arm animation.",
+      "source": "// Crane Arm — drives this joint and its first child joint\nconst defaults = {\n  speed: 0.42,\n  swing: 0.85,\n  reach: 0.55,\n  phase: 0,\n};\n\nlet t = 0;\n\nfunction onUpdate(dt, ctx) {\n  t += dt * ctx.speed;\n  const yaw = Math.sin(t + ctx.phase) * ctx.swing;\n  ctx.transform.rotation.copy(Ast.Quat.fromEuler(0, yaw, 0));\n\n  const children = ctx.world.getChildren(ctx.entity);\n  if (children.length === 0) return;\n  const child = ctx.world.getTransform(children[0]);\n  if (!child) return;\n  child.rotation.copy(Ast.Quat.fromEuler(0, 0, Math.sin(t * 1.6 + 0.9) * ctx.reach));\n  child.markDirty();\n}\n"
+    },
+    {
+      "id": "script:pulse",
+      "name": "Pulse",
+      "description": "Scales the entity up and down to fake a breathing energy core.",
+      "source": "// Pulse\nconst defaults = {\n  speed: 2.6,\n  min: 0.86,\n  max: 1.16,\n};\n\nlet t = 0;\n\nfunction onUpdate(dt, ctx) {\n  t += dt * ctx.speed;\n  const k = 0.5 + 0.5 * Math.sin(t);\n  const s = ctx.min + (ctx.max - ctx.min) * k;\n  ctx.transform.scale.set(s, s, s);\n}\n"
+    },
+    {
+      "id": "script:flicker",
+      "name": "Light Flicker",
+      "description": "Noisy intensity variation for a worn industrial light.",
+      "source": "// Light Flicker\nconst defaults = {\n  base: 34,\n  amount: 0.45,\n  speed: 12,\n};\n\nlet timer = 0;\nlet value = 1;\n\nfunction onUpdate(dt, ctx) {\n  timer -= dt;\n  if (timer <= 0) {\n    timer = 1 / Math.max(ctx.speed, 0.01) * (0.4 + Math.random());\n    value = 1 - Math.random() * ctx.amount;\n  }\n  const light = ctx.world.getRaw(ctx.entity, 'PointLight');\n  if (light) light.intensity = ctx.base * value;\n}\n"
+    },
+    {
+      "id": "script:turret",
+      "name": "Tracking Turret",
+      "description": "Aim at the player-controlled beacon when it is close enough.",
+      "source": "// Tracking Turret — yaw/pitch toward a named target entity\nconst defaults = {\n  targetName: 'Beacon',\n  range: 30,\n  turnSpeed: 2.2,\n  pitchMin: -35,\n  pitchMax: 12,\n};\n\nlet target = null;\nlet yaw = 0;\nlet pitch = 0;\n\nfunction onStart(ctx) {\n  target = ctx.find(ctx.targetName);\n}\n\nfunction onUpdate(dt, ctx) {\n  if (!target || !ctx.world.isAlive(target)) {\n    target = ctx.find(ctx.targetName);\n    return;\n  }\n  const self = ctx.transform.getWorldPosition();\n  const other = ctx.world.getTransform(target);\n  if (!other) return;\n  const to = other.getWorldPosition().sub(self);\n  if (to.length() > ctx.range) return;\n\n  const desiredYaw = Math.atan2(-to.x, -to.z);\n  const desiredPitch = Math.atan2(to.y, Math.hypot(to.x, to.z));\n\n  let dy = desiredYaw - yaw;\n  while (dy > Math.PI) dy -= Math.PI * 2;\n  while (dy < -Math.PI) dy += Math.PI * 2;\n  yaw += dy * Math.min(1, dt * ctx.turnSpeed);\n\n  const minP = ctx.pitchMin * Math.PI / 180;\n  const maxP = ctx.pitchMax * Math.PI / 180;\n  pitch += (Math.max(minP, Math.min(maxP, desiredPitch)) - pitch) * Math.min(1, dt * ctx.turnSpeed);\n\n  ctx.transform.rotation.copy(Ast.Quat.fromEuler(pitch, yaw, 0));\n  ctx.transform.markDirty();\n}\n"
+    },
+    {
+      "id": "script:beacon",
+      "name": "Beacon Controller",
+      "description": "WASD flight for the demo beacon, camera-relative to the world axes.",
+      "source": "// Beacon Controller — fly with WASD / QE while in play mode\nconst defaults = {\n  speed: 7.5,\n  boost: 2.2,\n  hover: 2.6,\n};\n\nconst velocity = new Ast.Vec3();\n\nfunction onStart(ctx) {\n  ctx.transform.position.y = ctx.hover;\n}\n\nfunction onUpdate(dt, ctx) {\n  const input = ctx.input;\n  const boost = input.action('sprint') ? ctx.boost : 1;\n  const wish = new Ast.Vec3(\n    input.axis('left', 'right'),\n    input.axis('down', 'up'),\n    input.axis('back', 'forward')\n  );\n  if (wish.lengthSq() > 0) {\n    wish.normalize().scale(ctx.speed * boost);\n  }\n  velocity.lerp(wish, Math.min(1, dt * 8));\n  ctx.transform.position.addScaled(velocity, dt);\n\n  const t = ctx.time.elapsed;\n  ctx.transform.position.y = Math.max(0.6, ctx.transform.position.y + Math.sin(t * 2.1) * dt * 0.4);\n\n  // bank into the direction of travel\n  const bank = -velocity.x * 0.03;\n  const tilt = -velocity.z * 0.03;\n  ctx.transform.rotation.copy(Ast.Quat.fromEuler(tilt, Math.sin(t * 0.5) * 0.2, bank));\n\n  const light = ctx.world.getRaw(ctx.entity, 'PointLight');\n  if (light) light.intensity = 18 + velocity.length() * 1.5;\n  ctx.transform.markDirty();\n}\n"
+    }
+  ],
+  "animations": [
+    {
+      "id": "anim:drone-hover",
+      "name": "Drone Hover",
+      "duration": 4,
+      "loop": true,
+      "tracks": [
+        {
+          "channel": "position",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                -5.5,
+                3.6,
+                3.2
+              ],
+              "easing": "smoothstep"
+            },
+            {
+              "t": 1,
+              "v": [
+                -5.5,
+                4.15,
+                3.2
+              ],
+              "easing": "smoothstep"
+            },
+            {
+              "t": 2,
+              "v": [
+                -5.5,
+                3.6,
+                3.2
+              ],
+              "easing": "smoothstep"
+            },
+            {
+              "t": 3,
+              "v": [
+                -5.5,
+                3.15,
+                3.2
+              ],
+              "easing": "smoothstep"
+            },
+            {
+              "t": 4,
+              "v": [
+                -5.5,
+                3.6,
+                3.2
+              ]
+            }
+          ]
+        },
+        {
+          "channel": "rotation",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "t": 1,
+              "v": [
+                0,
+                0.7071,
+                0,
+                0.7071
+              ]
+            },
+            {
+              "t": 2,
+              "v": [
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 3,
+              "v": [
+                0,
+                0.7071,
+                0,
+                -0.7071
+              ]
+            },
+            {
+              "t": 4,
+              "v": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

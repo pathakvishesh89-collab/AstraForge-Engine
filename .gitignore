@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-player/
+coverage/
+*.local
+.DS_Store
+.vite/
+.arena/
+*.log
