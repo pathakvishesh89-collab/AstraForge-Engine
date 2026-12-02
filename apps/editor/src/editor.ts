@@ -34,6 +34,8 @@ import { Viewport } from './ui/viewport';
 import { HierarchyPanel } from './ui/hierarchy';
 import { InspectorPanel } from './ui/inspector';
 import { DockPanel } from './ui/dock';
+import { ENGINE_VERSION } from './version';
+import type { AstraDesktopBridge } from './desktop';
 
 export interface Command {
   label: string;
@@ -128,6 +130,9 @@ export class Editor {
   private saveTimer: number | null = null;
   private lastMode: EngineMode = 'edit';
   private disposed = false;
+  private readonly desktop: AstraDesktopBridge | undefined =
+    typeof window !== 'undefined' ? window.astraDesktop : undefined;
+  private disposeDesktopMenu: (() => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.engine = new Engine({ canvas, autoStart: false });
@@ -139,6 +144,7 @@ export class Editor {
     this.buildLayout();
     this.bindWorldEvents();
     this.bindKeyboard();
+    this.bindDesktopBridge();
     this.undo.onChange = () => this.updateStatus();
     this.engine.onFrame = (dt) => this.onFrame(dt);
     this.engine.onSceneRestored = () => {
@@ -442,7 +448,33 @@ export class Editor {
 
   saveScene(): void {
     this.persistNow();
+    if (this.desktop) {
+      void this.saveSceneToFile(false);
+      return;
+    }
     toast('Scene saved to autosave', 'success');
+  }
+
+  private async saveSceneToFile(forceDialog: boolean): Promise<void> {
+    const desktop = this.desktop;
+    if (!desktop) return;
+    const data = this.engine.getSceneBundle();
+    const slug = data.name.replace(/[^a-z0-9-_]+/gi, '_') || 'scene';
+    try {
+      const result = await desktop.saveScene({
+        text: JSON.stringify(data, null, 2),
+        suggestedName: `${slug}.scene.json`,
+        forceDialog,
+      });
+      if (result.saved) {
+        this.markClean();
+        toast(`Saved ${result.name ?? 'scene'}`, 'success');
+      } else if (result.error) {
+        toast(`Could not save scene: ${result.error}`, 'error', 5000);
+      }
+    } catch (err) {
+      toast(`Could not save scene: ${err instanceof Error ? err.message : String(err)}`, 'error', 5000);
+    }
   }
 
   private persistNow(): void {
@@ -466,6 +498,10 @@ export class Editor {
   }
 
   private exportScene(): void {
+    if (this.desktop) {
+      void this.saveSceneToFile(true);
+      return;
+    }
     const data = this.engine.getSceneBundle();
     const json = JSON.stringify(data, null, 2);
     const blob = new Blob([json], { type: 'application/json' });
@@ -479,24 +515,74 @@ export class Editor {
   }
 
   private openSceneDialog(): void {
+    if (this.desktop) {
+      void this.openSceneFromDesktop();
+      return;
+    }
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
     input.addEventListener('change', async () => {
       const file = input.files?.[0];
       if (!file) return;
-      try {
-        const text = await file.text();
-        const data = JSON.parse(text);
-        if (!Array.isArray(data.entities)) throw new Error('Not an AstraForge scene');
-        this.engine.loadSceneBundle(data);
-        this.afterSceneLoad();
-        toast(`Opened ${file.name}`, 'success');
-      } catch (err) {
-        toast(`Could not open scene: ${err instanceof Error ? err.message : String(err)}`, 'error', 5000);
-      }
+      this.loadSceneText(await file.text(), file.name);
     });
     input.click();
+  }
+
+  private async openSceneFromDesktop(): Promise<void> {
+    const desktop = this.desktop;
+    if (!desktop) return;
+    try {
+      const file = await desktop.openScene();
+      if (!file) return;
+      if (file.error) throw new Error(file.error);
+      this.loadSceneText(file.text, file.name);
+    } catch (err) {
+      toast(`Could not open scene: ${err instanceof Error ? err.message : String(err)}`, 'error', 5000);
+    }
+  }
+
+  private loadSceneText(text: string, name: string): void {
+    try {
+      const data = JSON.parse(text) as SceneData;
+      if (!Array.isArray(data.entities)) throw new Error('Not an AstraForge scene');
+      this.engine.loadSceneBundle(data);
+      this.afterSceneLoad();
+      toast(`Opened ${name}`, 'success');
+    } catch (err) {
+      toast(`Could not open scene: ${err instanceof Error ? err.message : String(err)}`, 'error', 5000);
+    }
+  }
+
+  // ------------------------------------------------------------- desktop host
+
+  private bindDesktopBridge(): void {
+    if (!this.desktop) return;
+    this.disposeDesktopMenu = this.desktop.onMenu((action) => this.handleDesktopAction(action));
+  }
+
+  private handleDesktopAction(action: string): void {
+    switch (action) {
+      case 'new-scene': this.newScene(); break;
+      case 'open-scene': this.openSceneDialog(); break;
+      case 'save-scene': this.saveScene(); break;
+      case 'save-scene-as': void this.saveSceneToFile(true); break;
+      case 'export-scene': this.exportScene(); break;
+      case 'load-demo': this.loadDemo(); break;
+      case 'undo': this.undoAction(); break;
+      case 'redo': this.redoAction(); break;
+      case 'duplicate': this.duplicateSelection(); break;
+      case 'delete': this.deleteSelection(); break;
+      case 'play-toggle': this.togglePlay(); break;
+      case 'stop': this.stopPlay(); break;
+      case 'focus': this.focusSelection(); break;
+      case 'environment': this.showEnvironment(); break;
+      case 'shortcuts': this.showShortcuts(); break;
+      case 'scripting-docs': this.showScriptingDocs(); break;
+      case 'about': this.showAbout(); break;
+      default: break;
+    }
   }
 
   // ------------------------------------------------------------------ state
@@ -1646,7 +1732,8 @@ function onUpdate(dt, ctx) {
       h('h2', { text: 'AstraForge Engine' }),
       h('p', { class: 'muted', text: 'Realtime 3D engine and editor built from scratch in TypeScript + WebGL2.' }),
       h('div', { class: 'about-grid' },
-        h('span', { text: 'Version' }), h('strong', { text: '0.9.0' }),
+        h('span', { text: 'Version' }), h('strong', { text: ENGINE_VERSION }),
+        h('span', { text: 'Runtime' }), h('strong', { text: this.desktop ? 'Desktop (Electron)' : 'Browser' }),
         h('span', { text: 'Renderer' }), h('strong', { text: caps.renderer }),
         h('span', { text: 'Vendor' }), h('strong', { text: caps.vendor }),
         h('span', { text: 'GLSL' }), h('strong', { text: caps.shaderVersion }),
@@ -1662,6 +1749,8 @@ function onUpdate(dt, ctx) {
 
   dispose(): void {
     this.disposed = true;
+    this.disposeDesktopMenu?.();
+    this.disposeDesktopMenu = null;
     this.engine.dispose();
   }
 }

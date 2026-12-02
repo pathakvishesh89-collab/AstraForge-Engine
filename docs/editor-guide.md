@@ -101,6 +101,14 @@ Every change re-renders instantly; **View → Scene Environment** jumps straight
 - **File → Clear Autosave** resets the next launch to the demo.
 - Autosave can be disabled from the File menu.
 
+In the desktop application the same screen uses native file I/O:
+
+- **Ctrl+S / File → Save Scene** writes the bundle to the last opened or saved `.scene.json` (prompting once if there is none).
+- **Ctrl+Shift+S / File → Save Scene As…** always opens the native save dialog.
+- **Ctrl+E / File → Export Scene…** writes a copy to a destination you choose.
+- **Ctrl+O / File → Open Scene…** uses the native open dialog; the file association for `.scene.json` is registered by the installer.
+- Autosave still runs in the background, so a crash never loses the last edit.
+
 ## Play mode
 
 While playing, the viewport uses the scene's primary camera, gizmos and selection outlines hide, and a PLAYING badge appears. Pause freezes simulation and scripts but keeps rendering; the transport button becomes Resume. Stop restores the authored scene and clears the selection.
@@ -120,10 +128,15 @@ Undo/redo          Ctrl+Z / Ctrl+Y
 Duplicate          Ctrl+D
 Delete             Del
 Save/New/Open      Ctrl+S / Ctrl+N / Ctrl+O
-Play/Pause         Ctrl+P
+Save As            Ctrl+Shift+S
+Export             Ctrl+E
+Play/Pause         Ctrl+P  (F5 in the desktop menu)
+Stop               Shift+F5
 Grid               G
 Rename             F2
 ```
+
+The desktop shell owns these accelerators through its native menu and forwards the actions to the editor, so the menu and keyboard can never disagree. See [desktop](desktop.md).
 
 ## Troubleshooting
 
@@ -132,3 +145,4 @@ Rename             F2
 - **Script does nothing** — scripts only run in play mode; check the console for compile errors, and confirm the component's script id exists in the asset browser.
 - **Physics looks frozen** — bodies only simulate while playing; the inspector shows body/contact counts from the last simulation.
 - **Lost my scene** — the last autosave restores on reload; exported `.astra.json` files are the durable option.
+- **Desktop window is blank** — the packaged app needs `dist/`; run `npm run build` (or launch with `npm run desktop`, which builds first).

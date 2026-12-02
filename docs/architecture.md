@@ -26,6 +26,9 @@ AstraForge is split into ten small packages with a strict, one-directional depen
 | `@astra/runtime` | `Engine`: loop, mode lifecycle, subsystem wiring |
 | `content` | Demo scene, materials, clips and scripts |
 | `apps/editor` | The editor UI |
+| `desktop` | Electron host: window, menu, dialogs, packaging (no engine code) |
+
+The engine graph stops at `apps/editor`. `desktop/` is a separate host layer that owns only OS concerns and communicates with the editor through a four-method, context-isolated preload bridge; the same `dist/` bundle still runs unmodified in a browser. See [desktop](desktop.md).
 
 ## The world
 

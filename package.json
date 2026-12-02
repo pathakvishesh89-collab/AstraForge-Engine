@@ -1,10 +1,16 @@
 {
   "name": "astraforge-engine",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "AstraForge — a from-scratch realtime 3D engine and editor (WebGL2, TypeScript, zero runtime dependencies)",
-  "license": "Unlicense",
+  "description": "AstraForge — a production-grade realtime 3D engine and editor built from scratch (WebGL2, TypeScript, zero runtime dependencies)",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": {
+    "name": "AstraForge",
+    "url": "https://github.com/pathakvishesh89-collab/AstraForge-Engine"
+  },
+  "homepage": "https://github.com/pathakvishesh89-collab/AstraForge-Engine",
+  "main": "desktop/main.cjs",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -16,10 +22,18 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "content": "node scripts/build-content.mjs"
+    "content": "node scripts/build-content.mjs",
+    "desktop": "npm run build && electron .",
+    "desktop:dev": "node scripts/desktop-dev.mjs",
+    "dist:win": "npm run build && electron-builder --win nsis portable --x64 --config desktop/electron-builder.yml",
+    "dist:linux": "npm run build && electron-builder --linux AppImage --x64 --config desktop/electron-builder.yml",
+    "dist:mac": "npm run build && electron-builder --mac dmg --config desktop/electron-builder.yml",
+    "dist:all": "npm run dist:win && npm run dist:linux"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
     "jsdom": "^31.0.1",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",

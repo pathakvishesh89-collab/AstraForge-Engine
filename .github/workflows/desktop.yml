@@ -1,0 +1,108 @@
+name: Desktop builds
+
+# Produces the Windows installer + portable .exe (and a Linux AppImage) for
+# every version tag, and uploads runnable artifacts for manual verification.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.cache/electron-builder
+
+jobs:
+  windows:
+    name: Windows x64 (.exe)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit + editor tests
+        run: npm test
+
+      - name: Build editor bundle
+        run: npm run build
+
+      - name: Package NSIS installer + portable executable
+        run: npx electron-builder --win nsis portable --x64 --config desktop/electron-builder.yml --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: List artifacts
+        run: Get-ChildItem release | Format-Table Name, Length
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: astraforge-windows-x64
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach installers to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: AstraForge Engine ${{ github.ref_name }}
+          files: release/*.exe
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+
+  linux:
+    name: Linux x64 (AppImage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build editor bundle
+        run: npm run build
+
+      - name: Package AppImage
+        run: npx electron-builder --linux AppImage --x64 --config desktop/electron-builder.yml --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Verify packaged application contents
+        run: |
+          set -euo pipefail
+          APPIMAGE=$(ls release/*.AppImage | head -n 1)
+          echo "AppImage: $APPIMAGE ($(stat -c%s "$APPIMAGE") bytes)"
+          chmod +x "$APPIMAGE"
+          "$APPIMAGE" --appimage-extract >/dev/null
+          test -x squashfs-root/astraforge-engine
+          test -f squashfs-root/resources/app.asar
+          node -e "const s=require('fs').statSync('squashfs-root/resources/app.asar').size; if (s < 200000) { console.error('app.asar looks too small: '+s); process.exit(1); } console.log('app.asar', s, 'bytes');"
+          ls -la squashfs-root | head -20
+
+      - name: Upload AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: astraforge-linux-x64
+          path: release/*.AppImage
+          if-no-files-found: error
+          retention-days: 30

@@ -5,6 +5,8 @@ const pkg = (name: string) =>
   fileURLToPath(new URL(`./packages/${name}/src/index.ts`, import.meta.url));
 
 export default defineConfig({
+  // Relative asset URLs so the built editor also runs from file:// inside Electron.
+  base: './',
   root: fileURLToPath(new URL('./apps/editor', import.meta.url)),
   server: {
     host: '0.0.0.0',
@@ -38,7 +40,7 @@ export default defineConfig({
     target: 'es2022',
     outDir: fileURLToPath(new URL('./dist', import.meta.url)),
     emptyOutDir: true,
-    sourcemap: true,
+    sourcemap: 'hidden',
     chunkSizeWarningLimit: 1500,
   },
 });

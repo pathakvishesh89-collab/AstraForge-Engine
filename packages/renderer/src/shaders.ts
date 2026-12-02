@@ -57,7 +57,8 @@ void main() {
   float h = dir.y;
   float up = pow(clamp(h, 0.0, 1.0), 0.42);
   vec3 col = mix(uSkyHorizon, uSkyTop, up);
-  col = mix(col, uGroundColor, smoothstep(0.02, -0.18, h));
+  // smoothstep requires edge0 < edge1: 0 at the horizon, 1 below it.
+  col = mix(col, uGroundColor, 1.0 - smoothstep(-0.18, 0.02, h));
 
   float sunDot = max(dot(dir, uSunDirection), 0.0);
   float disk = smoothstep(1.0 - uSunSize, 1.0 - uSunSize * 0.4, sunDot);
