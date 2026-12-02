@@ -9,6 +9,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <shellapi.h>
+#include <windowsx.h>
 
 #include <cstdio>
 
