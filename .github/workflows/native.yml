@@ -120,12 +120,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $out = & .\build-native\Release\astraforge.exe --gpu --width 640 --height 360 --out gpu-frame.png 2>&1
+          $ErrorActionPreference = 'Continue'
+          $out = (& .\build-native\Release\astraforge.exe --gpu --width 640 --height 360 --out gpu-frame.png 2>&1 | Out-String)
           $code = $LASTEXITCODE
-          $out | Write-Host
+          Write-Host $out
           if ($code -ne 0) {
-            $info = & .\build-native\Release\astraforge.exe --info 2>&1
-            $info | Write-Host
+            $info = (& .\build-native\Release\astraforge.exe --info 2>&1 | Out-String)
+            Write-Host $info
             $text = (@($out) + @($info) | Out-String) -replace "`r?`n", ' | '
             for ($i = 0; $i -lt [Math]::Min(6, [Math]::Ceiling($text.Length / 120)); $i++) {
               $chunk = $text.Substring($i * 120, [Math]::Min(120, $text.Length - $i * 120))
