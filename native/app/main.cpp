@@ -28,7 +28,7 @@ using namespace astra;
 
 namespace {
 
-constexpr const char* kEngineVersion = "1.3.0";
+constexpr const char* kEngineVersion = "1.4.0";
 
 struct Options {
   int width = 1600;
@@ -55,6 +55,7 @@ struct Options {
   std::string templateId;
   std::string script;
   float seconds = 3.0f;
+  float animateTime = -1.0f;
 };
 
 void usage() {
@@ -79,6 +80,7 @@ void usage() {
             << "  --new-project <name>  create a project folder from --template, then exit\n"
             << "  --projects <dir>      projects folder (default ~/AstraForge Projects)\n"
             << "  --version             print the engine version\n"
+            << "  --animate <seconds>   sample glTF animation clip(s) at this time before rendering\n"
             << "  --script <file.astra> run an AstraScript gameplay script before rendering\n"
             << "  --seconds <n>         simulated seconds for --script (default 3)\n"
             << "  --wireframe           draw triangle edges\n"
@@ -119,6 +121,7 @@ bool parseArgs(int argc, char** argv, Options& options) {
       std::printf("AstraForge Engine %s (native)\n", kEngineVersion);
       return 0;
     }
+    else if (arg == "--animate") options.animateTime = static_cast<float>(std::atof(next("--animate").c_str()));
     else if (arg == "--script") options.script = next("--script");
     else if (arg == "--seconds") options.seconds = static_cast<float>(std::atof(next("--seconds").c_str()));
     else if (arg == "--wireframe") options.wireframe = true;
@@ -283,7 +286,7 @@ void addDropDemo(Scene& scene, float seconds) {
               world.kineticEnergy(), world.allResting(0.0f) ? "resting" : "moving");
 }
 
-Scene buildGltfScene(const std::string& path) {
+Scene buildGltfScene(const std::string& path, float animateTime) {
   GltfImportResult imported = loadGltfFile(path);
   if (!imported.ok) {
     std::cerr << "glTF import failed: " << imported.error << "\n";
@@ -293,6 +296,16 @@ Scene buildGltfScene(const std::string& path) {
   std::printf("  glTF       %zu meshes, %zu triangles, %zu materials, %zu textures, %zu nodes\n", imported.meshes,
               imported.triangles, imported.materials, imported.textures, imported.nodes);
   for (const std::string& warning : imported.warnings) std::printf("  warning    %s\n", warning.c_str());
+
+  if (animateTime >= 0.0f && !imported.clips.empty()) {
+    for (const AnimationClip& clip : imported.clips) {
+      const AnimationSampleStats stats = sampleAnimation(clip, animateTime, scene);
+      size_t tracks = 0;
+      for (const AnimationTrack& track : clip.tracks) tracks++;
+      std::printf("  animation  %s, t=%.2fs, %zu track(s), %zu applied, %zu missing node(s)\n", clip.name.c_str(),
+                  animateTime, tracks, stats.applied, stats.missingNodes);
+    }
+  }
 
   const AABB bounds = scene.bounds();
   if (!bounds.empty()) {
@@ -376,7 +389,7 @@ int main(int argc, char** argv) {
     return 0;
   }
 
-  Scene scene = !options.gltf.empty() ? buildGltfScene(options.gltf)
+  Scene scene = !options.gltf.empty() ? buildGltfScene(options.gltf, options.animateTime)
                 : !options.obj.empty() ? buildObjScene(options.obj)
                                        : buildForgeScene();
   if (!options.templateId.empty() && options.templateId != "scene-3d") {

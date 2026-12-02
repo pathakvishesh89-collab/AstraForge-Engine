@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(astraforge_native VERSION 1.3.0 LANGUAGES CXX)
+project(astraforge_native VERSION 1.4.0 LANGUAGES CXX)
 
 find_package(Threads REQUIRED)
 
@@ -26,6 +26,7 @@ add_library(astra_core STATIC
   src/emblem_data.cpp
   src/script.cpp
   src/gameplay.cpp
+  src/animation.cpp
 )
 target_include_directories(astra_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(astra_core PUBLIC Threads::Threads)

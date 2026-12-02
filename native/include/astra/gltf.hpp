@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "astra/animation.hpp"
 #include "astra/scene.hpp"
 
 namespace astra {
@@ -19,6 +20,7 @@ struct GltfImportResult {
   size_t textures = 0;
   size_t nodes = 0;
   size_t animations = 0;
+  std::vector<AnimationClip> clips;   // parsed keyframes, sample with sampleAnimation()
   std::vector<std::string> warnings;
 };
 

@@ -27,6 +27,7 @@ Two render paths share one scene representation:
 | CPU renderer | HDR software rasteriser: near-plane clipping, backface culling, perspective-correct interpolation, depth buffer, shadow map with 3×3 PCF, GGX specular + Lambert diffuse, sampler-based albedo textures (sRGB→linear), hemisphere ambient, Fresnel sky reflection, distance fog, procedural sky with sun, **bloom**, ACES tone mapping, saturation/contrast/vignette, gamma encode, up to 3× SSAA, **multithreaded by screen bands** |
 | GPU renderer | **Direct3D 11**: runtime-compiled HLSL (GGX, PCF shadow map, sky, fog, textures), offscreen HDR render target, depth-only shadow pass, readback → same tone-mapping/post path as the CPU renderer. Falls back to WARP when there is no hardware device, so it renders headless in CI |
 | Physics | Rigid bodies (spheres/boxes): gravity, fixed substeps, ground and pair contacts with impulse resolution, restitution, Coulomb-ish friction, resting threshold, energy query. `--drop <seconds>` simulates a drop and renders the result |
+| Animation | glTF clips parsed from accessor data (LINEAR and CUBICSPLINE), sampled by name into node TRS with quaternion slerp (`src/animation.cpp`), `--animate` bakes a time for still frames. No skinning/morph targets/blending |
 | Scripting | **AstraScript** — lexer, recursive-descent parser and tree-walking interpreter (`src/script.cpp`); `GameplayRuntime` (`src/gameplay.cpp`) binds node transforms by name and drives `update(dt)` from the frame loop |
 | Launcher / UI | Software UI canvas (rounded panels, gradients, glows, embedded 5x7 font, image blits, 2x supersampling), project browser that scans a projects folder, real project creation with a `project.astra` manifest, template cards, mouse + keyboard, Win32 launcher window |
 | Apps | `astraforge` CLI, `astraforge_launcher` (home screen, Windows), `astraforge_shell` (engine window: orbit/zoom, `F5` wireframe, `F6` shadows, `S` saves a PNG, `Esc` quits) |
@@ -72,7 +73,7 @@ ctest --test-dir build-native --output-on-failure
 ```
 
 CLI flags: `--out --width --height --scene --obj --gltf/--glb --texture --yaw --pitch --distance
---ssaa --threads --wireframe --no-shadows --gpu --gpu-fallback --drop --template --home --script --seconds --version
+--ssaa --threads --wireframe --no-shadows --gpu --gpu-fallback --drop --template --home --script --seconds --animate --version
 --new-project --projects --info`.
 
 Templates: `empty` (bare lit deck), `scene-3d` (geometry, PBR, shadows, sky, bloom) and `physics`
@@ -134,7 +135,8 @@ This is a real renderer and a real asset pipeline, but it is **not** yet Unreal/
    tree-walking interpreter with a small standard library. No bytecode compiler, no arrays/maps/closures,
    no `for` loops, no string escapes, no input or audio bindings, no hot reload. See
    [scripting](scripting.md).
-6. **Animation.** No skeletal or morph animation, no animation state machine, no timeline.
+6. **Animation.** glTF translation/rotation/scale clips play (sampled by name, slerped rotations), but there
+   is no skeletal skinning, no morph targets, no blending/layers, no state machine and no timeline.
 7. **Scale.** Single directional light with one shadow map; no point/spot lights, no GI/probes, no
    post stack beyond bloom + tonemap/grade, no LOD/streaming, no instancing batching on the CPU path.
 

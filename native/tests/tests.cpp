@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <vector>
 
+#include "astra/animation.hpp"
 #include "astra/gameplay.hpp"
 #include "astra/gltf.hpp"
 #include "astra/image.hpp"
@@ -773,6 +774,83 @@ fn update(dt) {
   }
 }
 
+void testAnimation() {
+  std::printf("animation\n");
+  const std::string path = std::string(ASTRA_TEST_ASSET_DIR) + "/animated_cube.gltf";
+  const GltfImportResult imported = loadGltfFile(path);
+  CHECK(imported.ok);
+  CHECK(imported.animations == 1);
+  CHECK(imported.clips.size() == 1);
+  CHECK(imported.nodes == 1);
+  if (imported.clips.size() != 1) return;
+
+  const AnimationClip clip = imported.clips[0];
+  CHECK(clip.name == "Spin");
+  CHECK_NEAR(clip.duration, 1.0, 1e-5);
+  CHECK(animationTrackCount(clip) == 1);
+  CHECK(clip.tracks[0].targetName == "Spinner");
+  CHECK(clip.tracks[0].path == AnimationPath::Rotation);
+  CHECK(clip.tracks[0].times.size() == 3);
+  CHECK(clip.tracks[0].cubic == false);
+  CHECK(std::string(animationPathName(clip.tracks[0].path)) == "rotation");
+
+  Scene scene = imported.scene;
+  const AnimationSampleStats start = sampleAnimation(clip, 0.0f, scene);
+  CHECK(start.applied == 1);
+  CHECK(start.missingNodes == 0);
+  Node* spinner = findNodeByName(scene.roots, "Spinner");
+  CHECK(spinner != nullptr);
+  if (!spinner) return;
+  CHECK_NEAR(spinner->transform.rotation.w, 1.0, 1e-5);
+  CHECK_NEAR(spinner->transform.rotation.y, 0.0, 1e-5);
+
+  sampleAnimation(clip, 0.5f, scene);
+  CHECK_NEAR(spinner->transform.rotation.y, static_cast<float>(std::sqrt(0.5)), 1e-4);
+  CHECK_NEAR(spinner->transform.rotation.w, static_cast<float>(std::sqrt(0.5)), 1e-4);
+
+  // Halfway between two keys -> slerp, 22.5 degrees around Y.
+  sampleAnimation(clip, 0.25f, scene);
+  CHECK_NEAR(spinner->transform.rotation.y, std::sin(radians(22.5f)), 1e-4);
+
+  // Past the end the clip clamps to its last keyframe.
+  sampleAnimation(clip, 5.0f, scene);
+  CHECK_NEAR(spinner->transform.rotation.y, 1.0, 1e-4);
+  CHECK_NEAR(spinner->transform.rotation.w, 0.0, 1e-4);
+
+  // Translation and scale tracks, plus a target that does not exist.
+  AnimationClip manual;
+  manual.name = "manual";
+  manual.duration = 2.0f;
+  AnimationTrack moveTrack;
+  moveTrack.targetName = "Spinner";
+  moveTrack.path = AnimationPath::Translation;
+  moveTrack.times = {0.0f, 2.0f};
+  moveTrack.values = {{{0, 0, 0, 0}}, {{2, 4, 6, 0}}};
+  AnimationTrack scaleTrack;
+  scaleTrack.targetName = "Spinner";
+  scaleTrack.path = AnimationPath::Scale;
+  scaleTrack.times = {0.0f, 2.0f};
+  scaleTrack.values = {{{1, 1, 1, 0}}, {{3, 3, 3, 0}}};
+  AnimationTrack ghostTrack;
+  ghostTrack.targetName = "No Such Node";
+  ghostTrack.path = AnimationPath::Translation;
+  ghostTrack.times = {0.0f, 2.0f};
+  ghostTrack.values = {{{0, 0, 0, 0}}, {{1, 1, 1, 0}}};
+  manual.tracks = {moveTrack, scaleTrack, ghostTrack};
+
+  const AnimationSampleStats stats = sampleAnimation(manual, 1.0f, scene);
+  CHECK(stats.applied == 2);
+  CHECK(stats.missingNodes == 1);
+  CHECK_NEAR(spinner->transform.position.x, 1.0, 1e-5);
+  CHECK_NEAR(spinner->transform.position.y, 2.0, 1e-5);
+  CHECK_NEAR(spinner->transform.position.z, 3.0, 1e-5);
+  CHECK_NEAR(spinner->transform.scale.x, 2.0, 1e-5);
+
+  // Nested lookups work, and a miss returns null.
+  CHECK(findNodeByName(scene.roots, "Spinner") != nullptr);
+  CHECK(findNodeByName(scene.roots, "absent") == nullptr);
+}
+
 int main() {
   std::printf("AstraForge native tests\n");
   testMath();
@@ -786,6 +864,7 @@ int main() {
   testPhysics();
   testLauncher();
   testScripting();
+  testAnimation();
   testRasterizer();
   testShadowsAndPost();
   testSceneBounds();

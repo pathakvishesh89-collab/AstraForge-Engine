@@ -21,7 +21,7 @@ would actually take to close.
 | Graphics API | DX12, Vulkan, Metal, RT | DX11/12, Vulkan, Metal | Vulkan, DX12, Metal, GL | **D3D11 (Windows) + CPU rasteriser** |
 | Shading model | Deferred, Nanite, Lumen | Deferred/forward+, SRP | Clustered forward+ | **Forward: GGX + Lambert, PCF shadows, bloom, ACES** |
 | Textures | Streaming, virtual texturing | Streaming + variants | Streaming + VRAM compression | **PNG, sRGB sampling (no mips yet)** |
-| Animation | Skeletal, morph, sequencer | Skeletal, timeline | Skeletal, AnimationTree | **None yet** |
+| Animation | Skeletal, morph, sequencer | Skeletal, timeline | Skeletal, AnimationTree | **glTF TRS clips (no skinning yet)** |
 | Physics | Chaos (full) | PhysX (full) | Jolt/Godot Physics | **Sphere/box bodies, contacts, friction** |
 | Scripting | C++ / Blueprints / Verse | C# / Burst | GDScript / C# / GDExtension | **AstraScript (own VM) + C++ modules** |
 | Editor | Full DCC-class editor | Full editor | Full editor | **Launcher (real) + viewer; scene editor planned** |
@@ -37,7 +37,7 @@ would actually take to close.
 | **Materials** | PBR metallic-roughness, base-colour textures, emissive, fog | Normal/ORM maps, tangents, IBL probes, shadow cascades, point/spot lights |
 | **Assets** | glTF 2.0/GLB + OBJ, PNG (own codec), JSON (own parser) | FBX/USD, KTX2/Basis, JPEG, asset database with GUIDs and hot reload |
 | **Scripting** | AstraScript interpreter (numbers/strings, functions, recursion, `if`/`while`, math stdlib, six scene bindings, step budget) — no arrays, maps, closures, input or audio | Bytecode compiler, arrays/maps, string library, input/physics bindings, hot reload, coroutines |
-| **Animation** | glTF animations are counted and reported, not played | Animation runtime, skinning (CPU + GPU), blending, state machine |
+| **Animation** | glTF translation/rotation/scale clips are parsed and sampled into node transforms (slerped, clamped); no skinning or morph targets | Skinning (CPU + GPU), joint palettes, morph weights, blending layers, state machine, timeline |
 | **Physics** | Rigid bodies with gravity, contacts, impulses, friction | Inertia tensors and rotation, joints/constraints, broadphase, CCD, character controller |
 | **Scripting** | C++ gameplay modules linking `astra_core` | Lexer → parser → bytecode VM, bindings, hot reload, editor attachment |
 | **Editor** | Launcher: templates, project creation, project list, Win32 window | Scene viewport with gizmos, inspector, asset browser, undo/redo, serialisation |

@@ -71,6 +71,12 @@ jobs:
           grep -q "bounce 1" bounce.log
           test -s scripted.png
 
+      - name: Play a glTF animation clip
+        run: |
+          ./build-native/astraforge --gltf native/tests/assets/animated_cube.gltf --animate 0.45 --width 480 --height 270 --out animated.png | tee anim.log
+          grep -q "animation  Spin, t=0.45s, 1 track(s), 1 applied, 0 missing node(s)" anim.log
+          test -s animated.png
+
       - name: Render the launcher home screen
         run: |
           ./build-native/astraforge --home home.png --projects "$PWD/projects-preview" | tee home.log

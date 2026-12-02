@@ -1,5 +1,7 @@
 #include "astra/gltf.hpp"
 
+#include <array>
+
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -632,9 +634,103 @@ GltfImportResult loadGltf(const std::string& json, const std::vector<uint8_t>* b
     result.scene.roots.push_back(std::move(node));
   }
 
-  result.animations = root["animations"].size();
+  // --- Animations ----------------------------------------------------------
+  const JsonValue& animations = root["animations"];
+  result.animations = animations.size();
+  for (size_t a = 0; a < animations.size(); a++) {
+    const JsonValue& source = animations.at(a);
+    AnimationClip clip;
+    clip.name = source["name"].isString() ? source["name"].str() : "clip " + std::to_string(a);
+
+    struct SamplerData {
+      std::vector<float> times;
+      std::vector<std::array<float, 4>> values;
+      bool cubic = false;
+      bool ok = false;
+    };
+    const JsonValue& samplers = source["samplers"];
+    std::vector<SamplerData> samplerData(samplers.size());
+    for (size_t i = 0; i < samplers.size(); i++) {
+      const JsonValue& sampler = samplers.at(i);
+      const int input = sampler["input"].integer(-1);
+      const int output = sampler["output"].integer(-1);
+      if (input < 0 || output < 0) continue;
+      SamplerData& data = samplerData[i];
+      std::string readError;
+      if (!ctx.readFloats(input, 1, data.times, readError)) {
+        result.warnings.push_back("animation " + clip.name + ": " + readError);
+        continue;
+      }
+      const JsonValue& outputAccessor = ctx.accessors().at(static_cast<size_t>(output));
+      const int components = componentCount(outputAccessor["type"].str());
+      if (components != 3 && components != 4) {
+        result.warnings.push_back("animation " + clip.name + ": only VEC3/VEC4 outputs are supported");
+        continue;
+      }
+      std::vector<float> raw;
+      if (!ctx.readFloats(output, components, raw, readError)) {
+        result.warnings.push_back("animation " + clip.name + ": " + readError);
+        continue;
+      }
+      const std::string interpolation = sampler["interpolation"].isString() ? sampler["interpolation"].str() : "LINEAR";
+      data.cubic = interpolation == "CUBICSPLINE";
+      const size_t keyCount = data.times.size();
+      const size_t stride = data.cubic ? 3 : 1;   // CUBICSPLINE stores in-tangent, value, out-tangent
+      if (raw.size() < keyCount * stride * static_cast<size_t>(components)) continue;
+      data.values.resize(keyCount);
+      for (size_t k = 0; k < keyCount; k++) {
+        const size_t base = (k * stride + (data.cubic ? 1 : 0)) * static_cast<size_t>(components);
+        std::array<float, 4> value{0, 0, 0, components == 4 ? 1.0f : 0.0f};
+        for (int c = 0; c < components; c++) value[static_cast<size_t>(c)] = raw[base + static_cast<size_t>(c)];
+        if (components == 3) value[3] = 0.0f;
+        data.values[k] = value;
+      }
+      data.ok = true;
+      if (!data.times.empty()) clip.duration = std::max(clip.duration, data.times.back());
+    }
+
+    const JsonValue& channels = source["channels"];
+    for (size_t c = 0; c < channels.size(); c++) {
+      const JsonValue& channel = channels.at(c);
+      const int samplerIndex = channel["sampler"].integer(-1);
+      if (samplerIndex < 0 || samplerIndex >= static_cast<int>(samplerData.size())) continue;
+      const SamplerData& data = samplerData[static_cast<size_t>(samplerIndex)];
+      if (!data.ok || data.values.size() < 2) continue;
+      const JsonValue& target = channel["target"];
+      const int nodeIndex = target["node"].integer(-1);
+      if (nodeIndex < 0 || nodeIndex >= static_cast<int>(nodes.size())) continue;
+      const std::string path = target["path"].isString() ? target["path"].str() : "";
+      AnimationTrack track;
+      if (path == "translation") {
+        track.path = AnimationPath::Translation;
+      } else if (path == "rotation") {
+        track.path = AnimationPath::Rotation;
+      } else if (path == "scale") {
+        track.path = AnimationPath::Scale;
+      } else {
+        continue;  // weights (morph targets) are not supported yet
+      }
+      const JsonValue& nodeSource = nodes.at(static_cast<size_t>(nodeIndex));
+      // build() names unnamed nodes "node <index>"; mirror that so sampling resolves them.
+      track.targetName = nodeSource["name"].isString() ? nodeSource["name"].str() : "node " + std::to_string(nodeIndex);
+      track.cubic = data.cubic;
+      track.times = data.times;
+      track.values = data.values;
+      clip.tracks.push_back(std::move(track));
+    }
+
+    if (!clip.tracks.empty()) result.clips.push_back(std::move(clip));
+  }
   if (result.animations > 0) {
-    result.warnings.push_back("glTF animation tracks are parsed for counting only; playback is not wired yet");
+    size_t trackTotal = 0;
+    for (const AnimationClip& clip : result.clips) trackTotal += clip.tracks.size();
+    if (trackTotal == 0) {
+      result.warnings.push_back("glTF animations were found but no playable translation/rotation/scale tracks");
+    } else {
+      result.warnings.push_back("glTF animation: " + std::to_string(result.clips.size()) + " clip(s), " +
+                                std::to_string(trackTotal) +
+                                " track(s) — sampled into node transforms (no skinning/morph targets yet)");
+    }
   }
   if (result.scene.roots.empty()) {
     result.error = "glTF contains no renderable nodes";

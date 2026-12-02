@@ -156,6 +156,7 @@ script** (`--script scripts/main.astra`), so the world is already animating when
 | **Math** | Vectors, column-major matrices, quaternions + slerp, TRS composition, AABB, ray/box, matrix decomposition. |
 | **Scene** | Node graph with hierarchical transforms, meshes, PBR materials with texture slots, sun, sky, fog, post settings. |
 | **Physics** | Rigid bodies (spheres/boxes), gravity, substepped contacts, impulse resolution, restitution, friction, resting threshold, energy queries. |
+| **Animation** | glTF animation clips: keyframe tracks parsed from accessors, LINEAR/CUBICSPLINE sampling, quaternion slerp for rotation, name-based target resolution, `--animate` baking for frames. No skinning, morph targets or blending yet. |
 | **Scripting** | AstraScript: hand-written lexer + recursive-descent parser + tree-walking interpreter with lexical scopes, functions/recursion, `if`/`while`, strings, a math stdlib, host bindings, step budget and a hard recursion cap. Bound to the scene graph (`set_position`, `set_rotation_y`, `set_scale`, …) and driven by the frame loop. |
 | **Tooling** | CLI renderer/importer/project tooling, Win32 shell with orbit + toggles + PNG export, Win32 launcher, PNG preview paths for every UI surface. |
 
@@ -249,13 +250,36 @@ Full language reference, grammar, bindings and limits: **[docs/scripting.md](doc
 
 ---
 
+## Animation: glTF clips actually play
+
+The importer now keeps the keyframes it reads (times + translation / rotation / scale tracks, LINEAR and
+CUBICSPLINE sampling) instead of only counting them, and `sampleAnimation()` writes them into the node
+graph — quaternions are slerped, positions and scales are interpolated, `--animate <seconds>` bakes a
+time before the frame is rendered.
+
+```bash
+./build/astraforge --gltf tests/assets/animated_cube.gltf --animate 0.45 --out animated.png
+#  glTF       1 meshes, 12 triangles, 1 materials, 0 textures, 1 nodes
+#  animation  Spin, t=0.45s, 1 track(s), 1 applied, 0 missing node(s)
+```
+
+<div align="center">
+<img src="docs/animation.png" width="640" alt="glTF animation clip sampled at 0.45 s and rendered" />
+<br /><sub>The cube above is the test asset's <code>Spin</code> clip sampled at 0.45 s, then rendered by the engine.</sub>
+</div>
+
+Tracks target nodes **by name** (the same lookup AstraScript uses), so a clip never dangles after the
+scene is moved or wrapped by the importer. Missing targets are counted and reported, not silently ignored.
+
+---
+
 ## Verified, not claimed
 
 Every push runs `.github/workflows/native.yml` on **Ubuntu (gcc)** and **Windows (MSVC)**:
 
 - builds the whole engine (core, CLI, tests, Win32 shell, Win32 launcher),
-- runs **72 199 assertions** — math, primitives, OBJ, PNG encode **and** decode round-trips, JSON/base64,
-  glTF import, texture sampling changing pixels, serial vs parallel bit-identical rendering, physics
+- runs **72 229 assertions** — math, primitives, OBJ, PNG encode **and** decode round-trips, JSON/base64,
+  glTF import + animation sampling (slerped rotation, clamped ends, missing targets), texture sampling changing pixels, serial vs parallel bit-identical rendering, physics
   resting/stacking, launcher project creation + manifest parsing + hit testing, the AstraScript VM
   (arithmetic, scoping, recursion, error paths, step budget, scene bindings), depth ordering, shadows,
   post-processing,
@@ -263,6 +287,8 @@ Every push runs `.github/workflows/native.yml` on **Ubuntu (gcc)** and **Windows
 - imports `native/tests/assets/textured_cube.gltf` and asserts mesh/triangle/material/texture/node counts,
 - **runs AstraScript** (`samples/orbit.astra`, `samples/bounce.astra`), greps the update counts and printed
   output, and renders the frame the script produced,
+- **plays a glTF animation clip** (`--animate 0.45` on the animated test asset), asserts the track/applied
+  counts and renders the sampled frame,
 - **renders the launcher home screen** at 1280×720 and asserts the PNG,
 - **creates a project** with `--new-project`, checks the folder + manifest on disk, re-scans and asserts
   the project count,
@@ -276,7 +302,8 @@ Every push runs `.github/workflows/native.yml` on **Ubuntu (gcc)** and **Windows
 - **GPU:** Direct3D 11 on Windows only (hardware or WARP). No Vulkan/D3D12, no Linux/macOS GPU path.
 - **Scripting:** AstraScript is real but small — no arrays/maps/closures/`for` loops, no string escapes,
   no input/audio bindings, a tree-walking interpreter rather than a bytecode VM, and no hot reload.
-- **Animation:** no skeletal/morph animation, no glTF animation playback yet (tracks are counted, not played).
+- **Animation:** glTF rigid node animation plays (translation/rotation/scale tracks); no skeletal skinning,
+  no morph targets, no blending/layers/state machine, no timeline editor.
 - **Textures:** PNG only; no JPEG/KTX2, no normal maps/tangents, no mipmaps on the CPU path.
 - **Physics:** sphere/box rigid bodies, contacts and friction; no rotation/torque, joints, or CCD.
 - **Lighting:** one directional sun with one shadow map; no point/spot lights, no GI/probes.
@@ -286,8 +313,8 @@ Every push runs `.github/workflows/native.yml` on **Ubuntu (gcc)** and **Windows
   not a 144 Hz renderer. The D3D11 path is the interactive one.
 
 Roadmap in order: AstraScript bytecode compiler + arrays/maps → input & physics bindings → hot reload →
-glTF animation + skinning → native editor viewport → Vulkan backend → point/spot lights + shadow cascades →
-box rotation & joints in physics.
+skeletal skinning + animation blending → native editor viewport → Vulkan backend → point/spot lights +
+shadow cascades → box rotation & joints in physics.
 
 ---
 
@@ -296,9 +323,9 @@ box rotation & joints in physics.
 ```
 native/
   include/astra/     math, scene, render, image, gltf, json, physics, ui, launcher, gpu, font,
-                     script (AstraScript VM), gameplay (VM ↔ scene bindings)
+                     script (AstraScript VM), gameplay (VM ↔ scene bindings), animation (glTF clips)
   src/               engine core, renderers, importers, codecs, physics, UI painter, launcher,
-                     script.cpp, gameplay.cpp
+                     script.cpp, gameplay.cpp, animation.cpp
   samples/           orbit.astra, bounce.astra — runnable AstraScript examples
   app/               main.cpp (CLI), win32_main.cpp (engine shell), launcher_win32.cpp (home screen)
   tests/             self-contained suite + test assets
