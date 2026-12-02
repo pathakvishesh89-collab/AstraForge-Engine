@@ -354,7 +354,7 @@ namespace {
 
 int runEditorPreview(const Options& options) {
   std::string projectDir = options.editorProject;
-  if (projectDir.empty()) projectDir = fs::path(defaultProjectsRoot()) / "EDITOR DEMO";
+  if (projectDir.empty()) projectDir = (fs::path(defaultProjectsRoot()) / "EDITOR DEMO").string();
   std::error_code code;
   fs::create_directories(projectDir, code);
 

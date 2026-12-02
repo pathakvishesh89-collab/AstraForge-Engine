@@ -60,7 +60,7 @@ struct App {
     info.bmiHeader.biPlanes = 1;
     info.bmiHeader.biBitCount = 32;
     info.bmiHeader.biCompression = BI_RGB;
-    bitmap = CreateDIBSection(memoryDc, info, DIB_RGB_COLORS, &dibBits, nullptr, 0);
+    bitmap = CreateDIBSection(memoryDc, &info, DIB_RGB_COLORS, &dibBits, nullptr, 0);
     SelectObject(memoryDc, bitmap);
   }
 
