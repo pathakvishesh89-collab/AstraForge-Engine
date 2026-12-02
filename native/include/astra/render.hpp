@@ -45,6 +45,7 @@ struct RenderStats {
   int trianglesCulled = 0;
   int shadowTriangles = 0;
   int pixelsShaded = 0;
+  int threadsUsed = 1;
   double milliseconds = 0.0;
 };
 
@@ -52,6 +53,8 @@ struct RenderOptions {
   bool shadows = true;
   int shadowMapSize = 1024;
   bool wireframe = false;
+  /** Worker threads for rasterisation; 0 = auto (hardware concurrency, max 16). */
+  int threads = 0;
 };
 
 // Renders the scene into the framebuffer (linear HDR), applying post-processing.
@@ -63,6 +66,10 @@ std::vector<uint8_t> resolveToLdr(const Framebuffer& fb, const PostSettings& pos
 
 // Box-filter downsample (supersampling resolve). Depth is discarded.
 Framebuffer downsampleFramebuffer(const Framebuffer& source, int width, int height);
+
+// Bounds used to fit the shadow frustum: the scene minus very large surfaces
+// (a 400-unit ground plane would otherwise waste the whole shadow map).
+AABB shadowFocusBounds(const Scene& scene);
 
 // Utility used by the CLI and the desktop shell.
 void orbitCamera(Camera& camera, float yawDegrees, float pitchDegrees, float distance);

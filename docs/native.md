@@ -3,91 +3,114 @@
 ![native render](native-render.jpg)
 
 `native/` is a **separate, dependency-free C++20 engine core** — no Electron, no browser, no
-JavaScript. It is the start of the native path (milestone M6 in the
-[gap analysis](engine-gap-analysis.md)), not a port of the TypeScript engine.
+JavaScript, no third-party engine or math library. Everything below is written from scratch: the
+rasteriser, the PNG encoder *and* decoder (inflate included), the JSON parser, the glTF importer,
+and the Direct3D 11 backend.
 
-The first milestone is deliberately verifiable on any machine: instead of binding a GPU API that
-cannot be tested without hardware, it ships a complete **software rasterizer**. Every push builds it
-on Linux (gcc) and Windows (MSVC), runs the test suite and renders a frame whose PNG header and size
-are asserted in CI.
+Two render paths share one scene representation:
+
+| Path | Where | Status |
+| --- | --- | --- |
+| CPU software rasteriser | every platform, every CI job | reference path, verified by tests |
+| Direct3D 11 | Windows (hardware, or WARP without a GPU) | compiled by the Windows CI job and rendered headless through WARP |
 
 ## What exists today
 
 | Layer | Implementation |
 | --- | --- |
-| Math | `Vec2/3/4`, column-major `Mat4` (perspective, ortho, lookAt), quaternions (axis-angle, Euler, slerp), TRS composition, AABB, ray/box intersection |
-| Scene | Node graph with hierarchical transforms, meshes, PBR-ish materials, directional sun, sky, fog, post settings, scene bounds |
-| Geometry | Cube, sphere, torus, cylinder, subdivided plane; **Wavefront OBJ importer** (v/vn/vt indices, n-gons, negative indices, generated normals) |
-| Renderer | HDR software rasterizer: near-plane clipping, backface culling, perspective-correct interpolation, depth buffer, 1024² shadow map with 3×3 PCF, GGX specular + Lambert diffuse, ambient hemisphere, Fresnel sky reflection, height-independent distance fog, procedural sky with sun, ACES tone mapping, saturation/contrast/vignette, gamma encode, 2× SSAA |
-| Output | PNG writer implemented from scratch (CRC32, Adler-32, stored-deflate blocks) — no zlib, no libpng |
-| Apps | `astraforge` CLI (render to PNG, OBJ import, orbit camera) and `astraforge_shell`, a native Win32 window with orbit/zoom/wireframe/shadow toggles and PNG export |
-| Tests | Self-contained C++ suite (math, primitives, OBJ, PNG, rasterizer, depth ordering, shadow deltas, scene graph) — tens of thousands of assertions, zero test frameworks |
+| Math | `Vec2/3/4`, column-major `Mat4` (perspective, ortho, lookAt), quaternions (axis-angle, Euler, slerp), TRS composition, AABB, ray/box intersection, matrix decomposition |
+| Scene | Node graph with hierarchical transforms, meshes, PBR materials with **texture slots**, directional sun, sky, fog, post settings, scene bounds, shadow-focus bounds |
+| Geometry | Cube, sphere, torus, cylinder, subdivided plane; **Wavefront OBJ importer** (v/vn/vt, n-gons, negative indices, generated normals) |
+| glTF 2.0 | **`.gltf` and `.glb` importer**: buffers (embedded data URIs, external files, GLB BIN chunk), accessors (strides, all component types, normalised), sparse rejection, node graph (TRS and matrix transforms, decomposed), meshes with multiple primitives, PBR metallic-roughness materials, base-colour textures, generated normals when absent |
+| Images | **PNG decoder written from scratch**: DEFLATE inflater (stored, fixed and dynamic Huffman blocks), PNG filters 0–4, colour types 0/2/4/6, bit depths 1–16 (no interlacing). Plus the original PNG encoder (CRC32, Adler-32, stored deflate). Bilinear sampling with wrap addressing |
+| CPU renderer | HDR software rasteriser: near-plane clipping, backface culling, perspective-correct interpolation, depth buffer, shadow map with 3×3 PCF, GGX specular + Lambert diffuse, sampler-based albedo textures (sRGB→linear), hemisphere ambient, Fresnel sky reflection, distance fog, procedural sky with sun, **bloom**, ACES tone mapping, saturation/contrast/vignette, gamma encode, up to 3× SSAA, **multithreaded by screen bands** |
+| GPU renderer | **Direct3D 11**: runtime-compiled HLSL (GGX, PCF shadow map, sky, fog, textures), offscreen HDR render target, depth-only shadow pass, readback → same tone-mapping/post path as the CPU renderer. Falls back to WARP when there is no hardware device, so it renders headless in CI |
+| Apps | `astraforge` CLI and `astraforge_shell` (native Win32 window: orbit/zoom, `F5` wireframe, `F6` shadows, `S` saves a PNG, `Esc` quits) |
+| Tests | Self-contained C++ suite (math, primitives, OBJ, PNG encode + decode, JSON/base64, glTF import, texture sampling, multithreaded vs serial equality, rasteriser, depth ordering, shadows, post) — over 72 000 assertions, zero test frameworks |
+| Build | `Makefile` (gcc/clang) and `CMakeLists.txt` (MSVC + gcc, static CRT on Windows, ctest targets) |
 
 ## Build and run
 
 ```bash
-# No cmake needed:
 cd native
-make            # builds build/astraforge and build/astra_tests
-make test       # runs the suite
+make            # build/astraforge and build/astra_tests
+make test       # full suite
 make render     # 1600x900 demo frame -> build/astraforge-demo.png
 
-# Or with cmake:
+# or with cmake
 cmake -S native -B build-native -DCMAKE_BUILD_TYPE=Release
 cmake --build build-native --parallel
 ctest --test-dir build-native --output-on-failure
 ```
 
 ```bash
+# built-in demo scene (textured, shadowed, bloomed)
 ./build/astraforge --width 1920 --height 1080 --ssaa 2 --out frame.png
-./build/astraforge --obj model.obj --yaw 35 --pitch 18 --distance 6 --out model.png
-./build/astraforge --info
+
+# import a glTF/GLB scene with materials and textures
+./build/astraforge --gltf scene.glb --width 1600 --height 900 --out scene.png
+
+# OBJ, textures, camera and threading control
+./build/astraforge --obj model.obj --texture albedo.png --yaw 35 --pitch 18 --distance 6 --out model.png
+./build/astraforge --threads 4 --ssaa 3 --out big.png
+./build/astraforge --gpu --out gpu.png          # Direct3D 11 (Windows); --gpu-fallback allows CPU
+./build/astraforge --info                       # capabilities, adapters, importer list
 ```
 
-`astraforge_shell` (Windows) opens the same scene in a native window: left-drag orbits, the wheel
-zooms, `F5` toggles wireframe, `F6` toggles shadows, `S` writes `astraforge-native.png` and `Esc`
-quits. It is compiled by the Windows CI job and shipped as an artifact.
+CLI flags: `--out --width --height --scene --obj --gltf/--glb --texture --yaw --pitch --distance
+--ssaa --threads --wireframe --no-shadows --gpu --gpu-fallback --info`.
 
 ## Pipeline
 
 ```
-scene graph ──► instance list ──► shadow pass (ortho, 1024², PCF)
+scene graph ──► instance list ──► shadow pass (ortho fitted to the visible objects, PCF)
                               └─► main pass
                                      vertex: model → view-proj, normal → world
                                      clip:   near plane (w > ε), polygon fan
-                                     raster: bbox, edge functions, depth test
-                                     shade:  GGX + Lambert + ambient + sky reflection + fog
-                                     post:   2× box downsample, ACES, grade, gamma
-output: PNG (stored deflate) or Win32 GDI blit
+                                     raster: bbox, edge functions, depth test (banded across threads)
+                                     shade:  albedo × texture, GGX + Lambert, ambient + sky reflection, fog
+                                     post:   bloom (bright pass + separable blur), SSAA resolve,
+                                             ACES, grade, gamma
+output: PNG, Win32 GDI blit, or D3D11 readback → the same post path
 ```
 
-Rendering the 1280×720 demo with 2× SSAA takes ~0.5 s on one core of the CI machine — a CPU
-rasterizer is not a frame-rate renderer, and it is not pretending to be one.
+The shadow frustum is fitted to the scene *excluding* very large surfaces (the 400-unit ground
+plane), otherwise the map would be spent on empty space; that change alone turned flat, invisible
+shadows into the framed shadows in the render above.
 
 ## Verified behaviour
 
-- Unit tests assert projection/look-at/quaternion identities against matrix results, ray/box hits,
-  primitive bounds and winding, OBJ triangulation and generated normals, PNG CRC/Adler and header
-  fields, depth ordering (a near cube occludes a far one), that shadows actually darken pixels, and
-  that scene-graph transforms compose.
-- CI renders a 1600×900 frame and fails if the PNG signature, dimensions or payload size are wrong.
+- 72 000+ assertions pass locally (`make test`) and in CI (`ctest`): matrix/quaternion identities,
+  primitive winding and bounds, OBJ triangulation, PNG CRC/Adler/header, **PNG round-trip through the
+  encoder *and* decoder with zero pixel mismatches**, JSON/base64 parsing, glTF import counts and
+  texture binding, texture sampling changing shaded pixels, multithreaded rendering being
+  **bit-identical** to single-threaded, depth ordering, shadow darkening, post-processing range.
+- The decoder was additionally checked against images produced by ImageMagick (dynamic Huffman,
+  4-bit greyscale palette-free, filters): **0 mismatching pixels** compared to ImageMagick's own raw
+  output.
+- CI renders a 1600×900 frame on Linux and a 1280×720 frame on Windows, asserting PNG signature,
+  dimensions and payload size.
+- CI imports `native/tests/assets/textured_cube.gltf` and asserts the exact mesh/triangle/material/
+  texture/node counts.
+- CI runs the Direct3D 11 path headless through WARP and fails unless the backend actually rendered.
 - CI checks that every Windows executable is a real MZ/PE binary before uploading it.
 
-## Honest limits (and the next steps)
+## Honest limits (what is still missing)
 
-Missing right now, in the order they will be tackled:
+This is a real renderer and a real asset pipeline, but it is **not** yet Unreal/Unity/Godot:
 
-1. **GPU backend.** Vulkan (Windows/Linux) and D3D12. The software renderer is the reference path
-   that keeps the scene/material/shading semantics testable without a GPU.
-2. **Asset formats.** glTF/GLB (meshes, PBR materials, textures), textures/compression, skeletal
-   animation.
-3. **Runtime systems.** Jobs/threading, transform hierarchy updates on multiple cores, physics
-   (the TypeScript engine has a solver; the native core has none yet).
-4. **Editor.** The current native surface is a viewer, not an editor. The existing DOM editor stays
-   the authoring tool until the native one exists.
-5. **Platforms.** Windows shell exists; Linux/macOS window shells (X11/Cocoa) are next after the
-   GPU backend.
+1. **GPU coverage.** Direct3D 11 on Windows only. No Vulkan/D3D12, no Linux/macOS GPU path, and the
+   Win32 shell still presents the CPU renderer.
+2. **Import coverage.** glTF 2.0 (static meshes, materials, base-colour textures) and OBJ. No
+   FBX/USD/Blender files, no JPEG/KTX2/Basis textures yet, no glTF animations/skins/morph targets
+   (they are counted and reported, not played), no tangents/normal maps.
+3. **Runtime systems.** No physics solver, no scripting/behaviour layer, no audio, no input mapping,
+   no scene serialization format of our own.
+4. **Editor.** `astraforge_shell` is a viewer, not an editor. The DOM editor remains the authoring
+   tool until a native one exists.
+5. **Animation.** No skeletal or morph animation, no animation state machine, no timeline.
+6. **Scale.** Single directional light with one shadow map; no point/spot lights, no GI/probes, no
+   post stack beyond bloom + tonemap/grade, no LOD/streaming, no instancing batching on the CPU path.
 
-What this is *not*: Unreal/Unity/Godot parity. See the
-[gap analysis](engine-gap-analysis.md) for the full comparison and why the remaining work is a
-team-and-years problem, not a weekend one.
+The CPU rasteriser is a correctness/reference path — it is fast enough for stills (≈0.5 s for
+1280×720 with 2× SSAA on two cores), not for interactive frame rates.

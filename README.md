@@ -15,11 +15,13 @@ Brand assets live in [`docs/branding/`](docs/branding/) (`astraforge-engine-logo
 | | Stack | Status |
 | --- | --- | --- |
 | **AstraForge Editor** | TypeScript + WebGL2 + Electron | Shipped: Windows `.exe`, glTF import, 67 tests |
-| **AstraForge Native** | C++20, zero dependencies | Milestone 1: software rasterizer, OBJ import, Win32 shell, CI-rendered frames |
+| **AstraForge Native** | C++20, zero dependencies | Software rasterizer + Direct3D 11, glTF/GLB and OBJ import, PBR + textures, shadows, bloom, multithreaded, Win32 shell |
 
-The native core is where the real-engine path starts — no browser, no JavaScript. It currently
-renders with a CPU rasterizer (verifiable on any machine, which is why it exists before a GPU
-backend) and ships a native Win32 window on Windows.
+The native core is where the real-engine path starts — no browser, no JavaScript, no third-party
+engine or math library. It renders textured, PBR-lit, shadowed frames through either a
+multithreaded CPU rasterizer (verifiable on any machine) or Direct3D 11, imports glTF 2.0/GLB scenes
+(node graphs, materials, PNG base-colour textures) as well as OBJ, and ships a native Win32 window on
+Windows.
 
 ![native render](docs/native-render.jpg)
 
@@ -88,7 +90,7 @@ Details: [docs/desktop.md](docs/desktop.md).
 | Editor | Hierarchy with drag-reparenting and visibility, inspector with schema-driven widgets and undo/redo, viewport with orbit/fly camera, click picking, translate/rotate/scale gizmos and snapping, asset browser, log console, live profiler, application menus, native scene I/O, keyboard shortcuts |
 | Desktop | Electron host with native dialogs, menus, window persistence, installer/portable builds and a tag-driven release pipeline |
 | Tooling | TypeScript strict, Vite dev/build, Vitest suite (67 tests incl. a jsdom boot smoke test), content exporter, electron-builder packaging |
-| Native core | C++20, dependency-free: software rasterizer with shadow map/PCF/GGX/ACES/SSAA, OBJ import, PNG encoder, Win32 window shell, gcc + MSVC CI |
+| Native core | C++20, dependency-free: software rasterizer with shadow map/PCF/GGX/bloom/ACES/SSAA and band-parallel threading, Direct3D 11 backend (hardware + WARP), glTF/GLB + OBJ import, PNG encoder **and** decoder (inflate), JSON parser, Win32 window shell, gcc + MSVC CI |
 
 ## Quick start (browser)
 
@@ -142,7 +144,7 @@ packages/runtime    Engine: fixed-step loop, play/edit lifecycle, scene mounting
 content             "Astra Foundry" demo scene, materials, animations and scripts
 apps/editor         the editor application (DOM/SVG UI, no framework)
 desktop             Electron main/preload, icons and electron-builder configuration
-native              C++20 engine core: math, scene, OBJ, software rasterizer, PNG, Win32 shell
+native              C++20 engine core: math, scene, glTF/OBJ, CPU + D3D11 renderers, PNG codec, Win32 shell
 scripts             content exporter, desktop dev launcher
 tests               maths, world, physics, scripting, animation, glTF, editor and boot tests
 .github/workflows   CI + tag-driven Windows/Linux desktop packaging

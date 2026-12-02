@@ -5,9 +5,15 @@
 #include <string>
 #include <vector>
 
+#include "astra/gltf.hpp"
 #include "astra/image.hpp"
+#include "astra/json.hpp"
 #include "astra/render.hpp"
 #include "astra/scene.hpp"
+
+#ifndef ASTRA_TEST_ASSET_DIR
+#define ASTRA_TEST_ASSET_DIR "tests/assets"
+#endif
 
 using namespace astra;
 
@@ -298,6 +304,173 @@ void testSceneBounds() {
   CHECK_NEAR(bounds.max.z, 5.0f, 1e-4);
 }
 
+
+void testJson() {
+  std::printf("json + base64\n");
+  JsonValue value;
+  std::string error;
+  CHECK(parseJson(R"({"name":"astra","count":3,"nested":{"ok":true},"list":[1,2,3]})", value, &error));
+  CHECK(value["name"].str() == "astra");
+  CHECK(value["count"].integer() == 3);
+  CHECK(value["nested"]["ok"].boolean);
+  CHECK(value["list"].size() == 3);
+  CHECK_NEAR(value["list"].at(2).num(), 3.0, 1e-9);
+  CHECK(value["missing"].isNull());
+
+  JsonValue broken;
+  CHECK(!parseJson("{\"a\": }", broken, &error));
+  CHECK(!error.empty());
+
+  const std::vector<uint8_t> bytes = decodeBase64("QXN0cmFGb3JnZQ==");
+  CHECK(std::string(bytes.begin(), bytes.end()) == "AstraForge");
+  CHECK(decodeBase64("").empty());
+}
+
+void testImageDecode() {
+  std::printf("png decode + sampling\n");
+  const int width = 8;
+  const int height = 6;
+  std::vector<uint8_t> rgb(static_cast<size_t>(width) * height * 3);
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      const size_t i = (static_cast<size_t>(y) * width + x) * 3;
+      rgb[i + 0] = static_cast<uint8_t>(x * 31);
+      rgb[i + 1] = static_cast<uint8_t>(y * 41);
+      rgb[i + 2] = static_cast<uint8_t>((x + y) * 17);
+    }
+  }
+  const std::vector<uint8_t> encoded = encodePng(width, height, rgb);
+  CHECK(!encoded.empty());
+  std::string error;
+  const Image decoded = decodePng(encoded.data(), encoded.size(), &error);
+  CHECK(decoded.width == width);
+  CHECK(decoded.height == height);
+  CHECK(!decoded.empty());
+  size_t mismatches = 0;
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      const uint8_t* texel = decoded.texel(x, y);
+      const size_t i = (static_cast<size_t>(y) * width + x) * 3;
+      if (texel[0] != rgb[i] || texel[1] != rgb[i + 1] || texel[2] != rgb[i + 2]) mismatches++;
+    }
+  }
+  CHECK(mismatches == 0);
+
+  uint8_t sample[4] = {0, 0, 0, 0};
+  uint8_t wrapped[4] = {0, 0, 0, 0};
+  sampleImage(decoded, 0.0f, 0.0f, sample);
+  sampleImage(decoded, 1.0f, 1.0f, wrapped);  // u/v wrap: same footprint as the origin
+  CHECK(sample[0] == wrapped[0]);
+  CHECK(sample[1] == wrapped[1]);
+  CHECK(sample[0] > 20);  // bilinear blends the seam columns, not a single texel
+  sampleImage(decoded, 0.5f, 0.5f, sample);
+  CHECK(sample[0] > 40);
+
+  Image empty;
+  sampleImage(empty, 0.5f, 0.5f, sample);
+  CHECK(sample[0] == 255);
+}
+
+void testGltf() {
+  std::printf("gltf import\n");
+  const std::string path = std::string(ASTRA_TEST_ASSET_DIR) + "/textured_cube.gltf";
+  const GltfImportResult imported = loadGltfFile(path);
+  if (!imported.ok) {
+    std::printf("  cannot load %s: %s\n", path.c_str(), imported.error.c_str());
+    report(false, "loadGltfFile", __LINE__);
+    return;
+  }
+  CHECK(imported.meshes == 1);
+  CHECK(imported.triangles == 12);
+  CHECK(imported.materials == 1);
+  CHECK(imported.textures == 1);
+  CHECK(imported.nodes == 2);
+  CHECK(imported.scene.roots.size() == 2);
+  CHECK(imported.scene.materials.size() == 1);
+  CHECK(imported.scene.materials[0].albedoTexture == 0);
+  CHECK(imported.scene.textures.size() == 1);
+  CHECK(!imported.scene.textures[0].empty());
+  CHECK(imported.scene.textures[0].width > 0);
+
+  // Node transforms are preserved (rotation and non-uniform scale).
+  const AABB bounds = imported.scene.bounds();
+  CHECK(!bounds.empty());
+  CHECK(bounds.max.x > bounds.min.x);
+
+  Camera camera;
+  camera.target = bounds.center();
+  const float radius = std::max(length(bounds.size()) * 0.5f, 0.5f);
+  camera.position = bounds.center() + Vec3{radius * 2.4f, radius * 1.8f, radius * 2.8f};
+  Framebuffer fb;
+  fb.resize(240, 135);
+  RenderOptions options;
+  options.shadowMapSize = 256;
+  const RenderStats stats = renderScene(imported.scene, camera, fb, options);
+  CHECK(stats.triangles > 0);
+  bool varied = false;
+  for (int y = 0; y < fb.height && !varied; y += 3) {
+    for (int x = 0; x < fb.width && !varied; x += 3) {
+      const Vec3 a = fb.pixel(x, y);
+      const Vec3 b = fb.pixel(fb.width - 1 - x, fb.height - 1 - y);
+      if (std::fabs(a.x - b.x) > 0.02f || std::fabs(a.y - b.y) > 0.02f) varied = true;
+    }
+  }
+  CHECK(varied);
+
+  // Texture sampling must actually change shading.
+  Scene textured = imported.scene;
+  Scene flat = imported.scene;
+  for (Material& material : flat.materials) material.albedoTexture = -1;
+  Framebuffer fbTextured, fbFlat;
+  fbTextured.resize(160, 90);
+  fbFlat.resize(160, 90);
+  renderScene(textured, camera, fbTextured, options);
+  renderScene(flat, camera, fbFlat, options);
+  float difference = 0.0f;
+  for (size_t i = 0; i < fbTextured.color.size(); i++) difference += std::fabs(fbTextured.color[i] - fbFlat.color[i]);
+  CHECK(difference > 1.0f);
+}
+
+void testThreads() {
+  std::printf("multithreaded rasteriser\n");
+  Scene scene;
+  scene.addMaterial(Material{"Deck", Vec3{0.2f, 0.22f, 0.26f}, 0.1f, 0.6f, {}, 0.0f, 1.0f, 2.0f});
+  scene.addMaterial(Material{"Metal", Vec3{0.8f, 0.82f, 0.9f}, 0.9f, 0.2f});
+  const int plane = scene.addMesh(makePlane(40, 40, 12));
+  const int sphere = scene.addMesh(makeSphere(1.0f, 24, 12));
+  Node& ground = scene.addRoot("Ground");
+  ground.mesh = plane;
+  ground.material = 0;
+  Node& ball = scene.addRoot("Ball");
+  ball.mesh = sphere;
+  ball.material = 1;
+  ball.transform.position = Vec3{0, 1, 0};
+
+  Camera camera;
+  camera.target = Vec3{0, 1, 0};
+  orbitCamera(camera, 30, 18, 6);
+
+  RenderOptions serial;
+  serial.threads = 1;
+  RenderOptions parallel;
+  parallel.threads = 4;
+
+  Framebuffer a, b;
+  a.resize(320, 180);
+  b.resize(320, 180);
+  const RenderStats statsA = renderScene(scene, camera, a, serial);
+  const RenderStats statsB = renderScene(scene, camera, b, parallel);
+  CHECK(statsA.threadsUsed == 1);
+  CHECK(statsB.threadsUsed == 4);
+  CHECK(statsA.triangles == statsB.triangles);
+  CHECK(statsA.pixelsShaded == statsB.pixelsShaded);
+  size_t differing = 0;
+  for (size_t i = 0; i < a.color.size(); i++) {
+    if (a.color[i] != b.color[i]) differing++;
+  }
+  CHECK(differing == 0);
+}
+
 }  // namespace
 
 int main() {
@@ -306,6 +479,10 @@ int main() {
   testPrimitives();
   testObj();
   testPng();
+  testJson();
+  testImageDecode();
+  testGltf();
+  testThreads();
   testRasterizer();
   testShadowsAndPost();
   testSceneBounds();

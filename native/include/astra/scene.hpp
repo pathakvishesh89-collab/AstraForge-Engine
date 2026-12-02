@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "astra/image.hpp"
 #include "astra/math.hpp"
 
 namespace astra {
@@ -35,6 +36,8 @@ struct Material {
   float opacity = 1.0f;
   /** > 0 draws a procedural checker in UV space at this scale (used by the ground). */
   float checkerScale = 0.0f;
+  /** Index into Scene::textures sampled as the base colour (sRGB); -1 = none. */
+  int albedoTexture = -1;
 };
 
 struct Node {
@@ -68,6 +71,9 @@ struct FogSettings {
 
 struct PostSettings {
   bool shadows = true;
+  bool bloom = true;
+  float bloomThreshold = 1.15f;
+  float bloomIntensity = 0.75f;
   float exposure = 1.05f;
   float vignette = 0.28f;
   float saturation = 1.06f;
@@ -79,6 +85,7 @@ struct Scene {
   std::vector<Node> roots;
   std::vector<Mesh> meshes;
   std::vector<Material> materials;
+  std::vector<Image> textures;
   DirectionalLight sun;
   SkySettings sky;
   FogSettings fog;
@@ -86,6 +93,7 @@ struct Scene {
 
   int addMesh(Mesh mesh);
   int addMaterial(Material material);
+  int addTexture(Image image);
   Node& addRoot(const std::string& name);
   AABB bounds() const;
 };

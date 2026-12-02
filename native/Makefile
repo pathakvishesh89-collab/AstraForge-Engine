@@ -3,7 +3,7 @@ CXX ?= g++
 CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra
 INCLUDES := -Iinclude
 BUILD := build
-CORE := src/scene.cpp src/render.cpp src/image.cpp
+CORE := src/scene.cpp src/render.cpp src/image.cpp src/png_decode.cpp src/json.cpp src/gltf.cpp src/gpu_d3d11.cpp
 
 .PHONY: all test render clean
 
@@ -16,7 +16,7 @@ $(BUILD)/astraforge: $(CORE) app/main.cpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(CORE) app/main.cpp -o $@
 
 $(BUILD)/astra_tests: $(CORE) tests/tests.cpp | $(BUILD)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) $(CORE) tests/tests.cpp -o $@
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -DASTRA_TEST_ASSET_DIR='"$(CURDIR)/tests/assets"' $(CORE) tests/tests.cpp -o $@
 
 test: $(BUILD)/astra_tests
 	./$(BUILD)/astra_tests

@@ -47,6 +47,11 @@ jobs:
           print(f'frame OK: {width}x{height}, {len(data)} bytes')
           PY
 
+      - name: Import a glTF scene (nodes, materials, embedded texture)
+        run: |
+          ./build-native/astraforge --gltf native/tests/assets/textured_cube.gltf --width 640 --height 360 --ssaa 1 --out gltf-frame.png | tee gltf.log
+          grep -q "glTF       1 meshes, 12 triangles, 1 materials, 1 textures, 2 nodes" gltf.log
+
       - name: Upload rendered frame
         uses: actions/upload-artifact@v4
         with:
@@ -88,6 +93,17 @@ jobs:
           Write-Host "frame.png: $((Get-Item frame.png).Length) bytes"
         shell: pwsh
 
+      - name: Render through Direct3D 11 (WARP)
+        shell: pwsh
+        run: |
+          $out = & .\build-native\Release\astraforge.exe --gpu --width 640 --height 360 --out gpu-frame.png 2>&1
+          $code = $LASTEXITCODE
+          $out | Write-Host
+          if ($code -ne 0) { throw "GPU render exited with $code" }
+          if ($out -notmatch 'backend\s+d3d11') { throw 'the GPU path did not run through D3D11' }
+          if (-not (Test-Path gpu-frame.png)) { throw 'no GPU frame written' }
+          Write-Host "gpu-frame.png: $((Get-Item gpu-frame.png).Length) bytes"
+
       - name: Verify executables are real PE binaries
         shell: pwsh
         run: |
@@ -108,4 +124,5 @@ jobs:
             build-native/Release/astraforge_shell.exe
             build-native/Release/astra_tests.exe
             frame.png
+            gpu-frame.png
           retention-days: 30

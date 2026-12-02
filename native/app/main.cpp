@@ -13,6 +13,8 @@
 #include <iostream>
 #include <string>
 
+#include "astra/gltf.hpp"
+#include "astra/gpu.hpp"
 #include "astra/image.hpp"
 #include "astra/render.hpp"
 #include "astra/scene.hpp"
@@ -26,6 +28,8 @@ struct Options {
   int height = 900;
   std::string out = "astraforge-frame.png";
   std::string obj;
+  std::string gltf;
+  std::string texture;
   std::string scene = "forge";
   float yaw = 38.0f;
   float pitch = 20.0f;
@@ -34,6 +38,9 @@ struct Options {
   bool shadows = true;
   bool info = false;
   int ssaa = 2;
+  int threads = 0;
+  bool gpu = false;
+  bool gpuFallback = false;
 };
 
 void usage() {
@@ -43,10 +50,15 @@ void usage() {
             << "  --height <px>         default 900\n"
             << "  --scene <name>        forge | empty (default forge)\n"
             << "  --obj <file.obj>      import an OBJ mesh into the scene\n"
+            << "  --gltf <file.gltf|glb> import a glTF 2.0 / GLB scene (nodes, materials, textures)\n"
+            << "  --texture <file.png>  apply a PNG base-colour texture to untextured materials\n"
             << "  --yaw <deg>           camera orbit yaw (default 38)\n"
             << "  --pitch <deg>         camera orbit pitch (default 20)\n"
             << "  --distance <units>    camera distance (default 12.5)\n"
             << "  --ssaa <1|2|3>        supersampling factor (default 2)\n"
+            << "  --threads <n>         rasteriser worker threads (0 = auto)\n"
+            << "  --gpu                 render with Direct3D 11 (fails if no device is available)\n"
+            << "  --gpu-fallback        allow the CPU rasteriser when --gpu is unavailable\n"
             << "  --wireframe           draw triangle edges\n"
             << "  --no-shadows          disable the shadow map\n"
             << "  --info                print engine/capability information and exit\n";
@@ -67,10 +79,15 @@ bool parseArgs(int argc, char** argv, Options& options) {
     else if (arg == "--height") options.height = std::atoi(next("--height").c_str());
     else if (arg == "--scene") options.scene = next("--scene");
     else if (arg == "--obj") options.obj = next("--obj");
+    else if (arg == "--gltf" || arg == "--glb") options.gltf = next("--gltf");
+    else if (arg == "--texture") options.texture = next("--texture");
     else if (arg == "--yaw") options.yaw = static_cast<float>(std::atof(next("--yaw").c_str()));
     else if (arg == "--pitch") options.pitch = static_cast<float>(std::atof(next("--pitch").c_str()));
     else if (arg == "--distance") options.distance = static_cast<float>(std::atof(next("--distance").c_str()));
     else if (arg == "--ssaa") options.ssaa = std::atoi(next("--ssaa").c_str());
+    else if (arg == "--threads") options.threads = std::atoi(next("--threads").c_str());
+    else if (arg == "--gpu") options.gpu = true;
+    else if (arg == "--gpu-fallback") options.gpuFallback = true;
     else if (arg == "--wireframe") options.wireframe = true;
     else if (arg == "--no-shadows") options.shadows = false;
     else if (arg == "--info") options.info = true;
@@ -97,7 +114,7 @@ Scene buildForgeScene() {
   const int steel = scene.addMaterial(Material{"Brushed Steel", Vec3{0.78f, 0.8f, 0.86f}, 0.6f, 0.4f});
   const int gold = scene.addMaterial(Material{"Gold", Vec3{1.0f, 0.79f, 0.36f}, 1.0f, 0.2f});
   const int core = scene.addMaterial(Material{"Energy Core", Vec3{0.08f, 0.09f, 0.11f}, 0.1f, 0.3f,
-                                               Vec3{1.0f, 0.42f, 0.08f}, 3.2f});
+                                               Vec3{1.0f, 0.38f, 0.06f}, 1.9f});
   const int rubber = scene.addMaterial(Material{"Crate", Vec3{0.44f, 0.38f, 0.32f}, 0.2f, 0.55f});
 
   const int planeMesh = scene.addMesh(makePlane(400.0f, 400.0f, 80));
@@ -144,16 +161,17 @@ Scene buildForgeScene() {
   // Sun sits low and slightly in front of the default camera so it is visible
   // in frame and throws long shadows toward the viewer.
   scene.sun.direction = normalize(Vec3{0.52f, -0.34f, 0.78f});
-  scene.sun.color = Vec3{1.0f, 0.86f, 0.68f};
-  scene.sun.intensity = 3.1f;
-  scene.sky.zenith = Vec3{0.085f, 0.125f, 0.22f};
-  scene.sky.horizon = Vec3{0.6f, 0.65f, 0.72f};
-  scene.sky.ground = Vec3{0.09f, 0.095f, 0.11f};
-  scene.sky.sunGlow = 1.35f;
+  scene.sun.color = Vec3{1.0f, 0.82f, 0.60f};
+  scene.sun.intensity = 3.8f;
+  scene.sky.zenith = Vec3{0.018f, 0.042f, 0.095f};
+  scene.sky.horizon = Vec3{0.20f, 0.28f, 0.40f};
+  scene.sky.ground = Vec3{0.025f, 0.028f, 0.036f};
+  scene.sky.sunGlow = 0.55f;
   scene.fog.enabled = true;
-  scene.fog.color = Vec3{0.5f, 0.55f, 0.63f};
-  scene.fog.density = 0.014f;
+  scene.fog.color = Vec3{0.20f, 0.26f, 0.34f};
+  scene.fog.density = 0.008f;
   scene.post.exposure = 1.0f;
+  scene.post.bloomIntensity = 0.62f;
   return scene;
 }
 
@@ -180,6 +198,37 @@ Scene buildObjScene(const std::string& path) {
   return scene;
 }
 
+Scene buildGltfScene(const std::string& path) {
+  GltfImportResult imported = loadGltfFile(path);
+  if (!imported.ok) {
+    std::cerr << "glTF import failed: " << imported.error << "\n";
+    std::exit(3);
+  }
+  Scene scene = std::move(imported.scene);
+  std::printf("  glTF       %zu meshes, %zu triangles, %zu materials, %zu textures, %zu nodes\n", imported.meshes,
+              imported.triangles, imported.materials, imported.textures, imported.nodes);
+  for (const std::string& warning : imported.warnings) std::printf("  warning    %s\n", warning.c_str());
+
+  const AABB bounds = scene.bounds();
+  if (!bounds.empty()) {
+    const float radius = std::max(length(bounds.size()) * 0.5f, 1e-4f);
+    const Vec3 center = bounds.center();
+    Node wrapper;
+    wrapper.name = "Import";
+    const float scale = 3.2f / radius;
+    wrapper.transform.scale = Vec3{scale, scale, scale};
+    wrapper.transform.position = Vec3{-center.x * scale, -center.y * scale + 1.4f, -center.z * scale};
+    wrapper.children = std::move(scene.roots);
+    scene.roots.clear();
+    scene.roots.push_back(std::move(wrapper));
+  }
+  Node& ground = scene.addRoot("Deck");
+  ground.mesh = scene.addMesh(makePlane(400.0f, 400.0f, 80));
+  ground.material = scene.addMaterial(Material{"Deck", Vec3{0.19f, 0.205f, 0.24f}, 0.0f, 0.65f, {}, 0.0f, 1.0f, 0.6f});
+  scene.fog.density = 0.008f;
+  return scene;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -187,6 +236,7 @@ int main(int argc, char** argv) {
   if (!parseArgs(argc, argv, options)) return 2;
 
   if (options.info) {
+    const GpuInfo gpuInfo = gpuProbe();
     std::cout << "{\n"
               << "  \"engine\": \"AstraForge native\",\n"
               << "  \"renderer\": \"software rasterizer (HDR forward, PCF shadow map, ACES)\",\n"
@@ -202,12 +252,38 @@ int main(int argc, char** argv) {
                  "unknown"
 #endif
               << "\",\n"
-              << "  \"import\": [\"obj\"]\n"
+              << "  \"import\": [\"obj\", \"gltf\", \"glb\", \"png\"],\n"
+              << "  \"gpu\": {\n"
+              << "    \"available\": " << (gpuInfo.available ? "true" : "false") << ",\n"
+              << "    \"backend\": \"" << gpuInfo.backend << "\",\n"
+              << "    \"device\": \"" << gpuInfo.device << "\",\n"
+              << "    \"driver\": \"" << gpuInfo.driver << "\",\n"
+              << "    \"note\": \"" << gpuInfo.error << "\"\n"
+              << "  }\n"
               << "}\n";
     return 0;
   }
 
-  Scene scene = options.obj.empty() ? buildForgeScene() : buildObjScene(options.obj);
+  Scene scene = !options.gltf.empty() ? buildGltfScene(options.gltf)
+                : !options.obj.empty() ? buildObjScene(options.obj)
+                                       : buildForgeScene();
+  if (!options.texture.empty()) {
+    std::string error;
+    Image image = loadPng(options.texture, &error);
+    if (image.empty()) {
+      std::cerr << "texture load failed: " << error << "\n";
+      return 3;
+    }
+    const int textureIndex = scene.addTexture(std::move(image));
+    size_t applied = 0;
+    for (Material& material : scene.materials) {
+      if (material.albedoTexture < 0 && material.checkerScale <= 0.0f) {
+        material.albedoTexture = textureIndex;
+        applied++;
+      }
+    }
+    std::printf("  texture    %s (%zu materials)\n", options.texture.c_str(), applied);
+  }
   if (options.scene == "empty") {
     Scene empty;
     empty.name = "Empty";
@@ -227,8 +303,23 @@ int main(int argc, char** argv) {
   RenderOptions renderOptions;
   renderOptions.shadows = options.shadows;
   renderOptions.wireframe = options.wireframe;
+  renderOptions.threads = options.threads;
 
-  const RenderStats stats = renderScene(scene, camera, framebuffer, renderOptions);
+  RenderStats stats;
+  std::string backend = "cpu";
+  if (options.gpu) {
+    GpuInfo gpuInfo;
+    if (renderSceneGpu(scene, camera, framebuffer, renderOptions, &gpuInfo)) {
+      backend = "d3d11 (" + gpuInfo.driver + ", " + gpuInfo.featureLevel + ")";
+      stats.threadsUsed = 1;
+    } else {
+      std::fprintf(stderr, "GPU backend unavailable: %s\n", gpuInfo.error.c_str());
+      if (!options.gpuFallback) return 5;
+      stats = renderScene(scene, camera, framebuffer, renderOptions);
+    }
+  } else {
+    stats = renderScene(scene, camera, framebuffer, renderOptions);
+  }
   const Framebuffer resolved =
       ssaa > 1 ? downsampleFramebuffer(framebuffer, options.width, options.height) : framebuffer;
   const std::vector<uint8_t> ldr = resolveToLdr(resolved, scene.post);
@@ -240,9 +331,13 @@ int main(int argc, char** argv) {
 
   std::printf("AstraForge native — %s\n", scene.name.c_str());
   std::printf("  frame      %dx%d (ssaa x%d) -> %s\n", resolved.width, resolved.height, ssaa, options.out.c_str());
-  std::printf("  triangles  %d drawn, %d culled, %d in shadow pass\n", stats.triangles, stats.trianglesCulled,
-              stats.shadowTriangles);
+  std::printf("  backend    %s\n", backend.c_str());
+  if (backend == "cpu") {
+    std::printf("  triangles  %d drawn, %d culled, %d in shadow pass\n", stats.triangles, stats.trianglesCulled,
+                stats.shadowTriangles);
+  }
   std::printf("  pixels     %d shaded\n", stats.pixelsShaded);
+  std::printf("  threads    %d\n", stats.threadsUsed);
   std::printf("  cpu frame  %.1f ms\n", stats.milliseconds);
   return 0;
 }

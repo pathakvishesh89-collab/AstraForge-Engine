@@ -21,6 +21,11 @@ int Scene::addMesh(Mesh mesh) {
   return static_cast<int>(meshes.size()) - 1;
 }
 
+int Scene::addTexture(Image image) {
+  textures.push_back(std::move(image));
+  return static_cast<int>(textures.size()) - 1;
+}
+
 int Scene::addMaterial(Material material) {
   materials.push_back(std::move(material));
   return static_cast<int>(materials.size()) - 1;

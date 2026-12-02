@@ -13,6 +13,10 @@ add_library(astra_core STATIC
   src/scene.cpp
   src/render.cpp
   src/image.cpp
+  src/png_decode.cpp
+  src/json.cpp
+  src/gltf.cpp
+  src/gpu_d3d11.cpp
 )
 target_include_directories(astra_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
@@ -33,11 +37,14 @@ endif()
 
 add_executable(astra_tests tests/tests.cpp)
 target_link_libraries(astra_tests PRIVATE astra_core)
+target_compile_definitions(astra_tests PRIVATE ASTRA_TEST_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets")
 if(MSVC)
   set_property(TARGET astra_tests PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
 if(WIN32)
+  target_compile_definitions(astra_core PUBLIC ASTRA_HAS_D3D11=1)
+  target_link_libraries(astra_core PUBLIC d3d11 d3dcompiler dxgi)
   add_executable(astraforge_shell WIN32 app/win32_main.cpp)
   target_link_libraries(astraforge_shell PRIVATE astra_core)
   target_link_libraries(astraforge_shell PRIVATE user32 gdi32)
