@@ -1,4 +1,4 @@
-import { Color, Quat, Vec3, clamp } from '@astra/math';
+import { AABB, Color, Quat, Vec3, clamp } from '@astra/math';
 import {
   clonePropValue,
   createDefaultSceneSettings,
@@ -21,6 +21,8 @@ import { BoxCollider, RigidBody } from '@astra/physics';
 import { ScriptComponent } from '@astra/scripting';
 import { Engine, type EngineMode } from '@astra/runtime';
 import { createFoundryBundle } from '@astra/content';
+import { parseGltf, type ImportedModel, type ImportedNode, type ImportedTexture } from '@astra/importer';
+import { AnimationPlayer } from '@astra/animation';
 import { h, icon, clear } from './ui/dom';
 import {
   confirmDialog,
@@ -145,6 +147,7 @@ export class Editor {
     this.bindWorldEvents();
     this.bindKeyboard();
     this.bindDesktopBridge();
+    this.bindModelDrop();
     this.undo.onChange = () => this.updateStatus();
     this.engine.onFrame = (dt) => this.onFrame(dt);
     this.engine.onSceneRestored = () => {
@@ -278,6 +281,7 @@ export class Editor {
     return [
       { label: 'New Scene', icon: 'folder', shortcut: 'Ctrl+N', onClick: () => this.newScene() },
       { label: 'Open Scene…', icon: 'upload', shortcut: 'Ctrl+O', onClick: () => this.openSceneDialog() },
+      { label: 'Import Model… (glTF / GLB)', icon: 'cube', shortcut: 'Ctrl+I', onClick: () => this.importModelDialog() },
       { label: 'Save Scene', icon: 'save', shortcut: 'Ctrl+S', onClick: () => this.saveScene() },
       { label: 'Export Scene (.json)', icon: 'download', onClick: () => this.exportScene() },
       { separator: true },
@@ -481,7 +485,15 @@ export class Editor {
     if (!this.autoSaveEnabled) return;
     try {
       const data = this.engine.getSceneBundle();
-      localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(data));
+      let json = JSON.stringify(data);
+      // Browser storage is ~5 MB. Imported geometry can be far larger, so the
+      // autosave keeps the scene graph and drops the mesh payload when needed;
+      // "Save Scene As" / "Export" always write the complete bundle.
+      if (json.length > 4_000_000 && Array.isArray(data.meshes) && data.meshes.length > 0) {
+        json = JSON.stringify({ ...data, meshes: [] });
+        log.warn('Autosave skipped imported geometry (too large for browser storage) — use File → Save Scene As', 'editor');
+      }
+      localStorage.setItem(AUTOSAVE_KEY, json);
       this.markClean();
       this.statusAutosave.textContent = `Autosaved ${new Date().toLocaleTimeString(undefined, { hour12: false })}`;
     } catch (err) {
@@ -555,6 +567,189 @@ export class Editor {
     }
   }
 
+  // ------------------------------------------------------------------ import
+
+  /** Native dialog in the desktop build, an <input type=file> in the browser. */
+  importModelDialog(): void {
+    const desktop = this.desktop;
+    if (desktop) {
+      void (async () => {
+        try {
+          const file = await desktop.importModel();
+          if (!file) return;
+          if (file.error) throw new Error(file.error);
+          await this.importModel({ name: file.name, data: base64ToArrayBuffer(file.base64) });
+        } catch (err) {
+          toast(`Import failed: ${describeError(err)}`, 'error', 6000);
+        }
+      })();
+      return;
+    }
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.glb,.gltf,model/gltf-binary,model/gltf+json';
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const data = isTextModel(file.name) ? await file.text() : await file.arrayBuffer();
+      await this.importModel({ name: file.name, data });
+    });
+    input.click();
+  }
+
+  /** Import a parsed glTF/GLB payload into the current scene. */
+  async importModel(file: { name: string; data: ArrayBuffer | string }): Promise<void> {
+    const engine = this.engine;
+    try {
+      const model: ImportedModel = parseGltf(file.data, { name: file.name });
+      if (model.meshes.length === 0) {
+        toast(`"${file.name}" has no triangle geometry to import`, 'error', 6000);
+        return;
+      }
+      const before = engine.getSceneBundle();
+
+      for (const warning of model.warnings) log.warn(`${file.name}: ${warning}`, 'import');
+      engine.renderer.materials.loadJson(model.materials as never);
+      for (const texture of model.textures) await this.registerImportedTexture(texture);
+      for (const mesh of model.meshes) engine.registerMesh(mesh.id, mesh.data);
+      if (model.animations.length > 0) engine.animation.loadJson(model.animations.map((a) => a.clip));
+
+      const clipsByNode = new Map<number, string[]>();
+      for (const animation of model.animations) {
+        const list = clipsByNode.get(animation.nodeIndex) ?? [];
+        list.push(animation.clip.id);
+        clipsByNode.set(animation.nodeIndex, list);
+      }
+
+      const root = engine.world.createEntity(model.name);
+      for (const node of model.nodes) this.buildImportedNode(model, node, root, clipsByNode, engine.world);
+
+      this.frameImportedModel(model);
+      const after = engine.getSceneBundle();
+      this.undo.push({
+        label: `Import ${model.name}`,
+        undo: () => this.restoreBundle(before),
+        redo: () => this.restoreBundle(after),
+      });
+
+      this.afterSceneLoad();
+      this.select(root);
+      this.touch();
+      toast(
+        `Imported ${model.name}: ${model.stats.meshes} mesh(es), ${model.stats.triangles.toLocaleString()} tris, ${model.stats.materials} material(s)` +
+          (model.stats.animations > 0 ? `, ${model.stats.animations} clip(s)` : ''),
+        'success',
+        4500,
+      );
+      if (model.stats.skinnedNodes > 0) {
+        toast('Skinned nodes were imported as static meshes — skeletal animation is not supported yet', 'info', 6000);
+      }
+    } catch (err) {
+      const message = describeError(err);
+      log.error(`Import of "${file.name}" failed: ${message}`, 'import');
+      toast(`Import failed: ${message}`, 'error', 6500);
+    }
+  }
+
+  private buildImportedNode(
+    model: ImportedModel,
+    node: ImportedNode,
+    parent: Entity,
+    clipsByNode: Map<number, string[]>,
+    world: typeof this.engine.world,
+  ): void {
+    const entity = world.createEntity(node.name, parent);
+    const transform = world.getTransform(entity);
+    if (transform) {
+      transform.position.set(node.position[0], node.position[1], node.position[2]);
+      transform.rotation.set(node.rotation[0], node.rotation[1], node.rotation[2], node.rotation[3]);
+      transform.scale.set(node.scale[0], node.scale[1], node.scale[2]);
+      transform.markDirty();
+    }
+    for (const meshId of node.meshIds) {
+      const mesh = model.meshes.find((m) => m.id === meshId);
+      if (!mesh) continue;
+      const child = world.createEntity(mesh.name, entity);
+      world.addComponent(child, MeshRenderer, { mesh: mesh.id, material: mesh.materialId });
+    }
+    const clips = clipsByNode.get(node.index);
+    if (clips && clips.length > 0) {
+      world.addComponent(entity, AnimationPlayer, { clip: clips[0], playing: true, loop: true, speed: 1 });
+    }
+    for (const child of node.children) this.buildImportedNode(model, child, entity, clipsByNode, world);
+  }
+
+  private restoreBundle(bundle: Parameters<typeof this.engine.loadSceneBundle>[0]): void {
+    this.engine.loadSceneBundle(bundle);
+    this.afterSceneLoad();
+  }
+
+  private async registerImportedTexture(texture: ImportedTexture): Promise<void> {
+    if (typeof createImageBitmap !== 'function') return;
+    try {
+      const blob = new Blob([texture.bytes.slice()], { type: texture.mimeType });
+      const bitmap = await createImageBitmap(blob);
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext('2d');
+      if (!context) return;
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close?.();
+      this.engine.renderer.textures.addCanvas(texture.id, canvas, texture.srgb);
+    } catch (err) {
+      log.warn(`Texture "${texture.name}" could not be decoded: ${describeError(err)}`, 'import');
+    }
+  }
+
+  /** Point the editor camera at the imported geometry's bounds. */
+  private frameImportedModel(model: ImportedModel): void {
+    const bounds = new AABB();
+    bounds.makeEmpty();
+    let found = false;
+    for (const mesh of model.meshes) {
+      bounds.expandByBox(mesh.data.bounds);
+      found = true;
+    }
+    const camera = this.engine.editorCamera;
+    const ratio = this.viewport.root.clientWidth / Math.max(1, this.viewport.root.clientHeight);
+    if (!found || !Number.isFinite(bounds.min.x)) {
+      camera.sync(ratio);
+      return;
+    }
+    const center = bounds.getCenter(new Vec3());
+    const radius = Math.max(bounds.getSize(new Vec3()).length() * 0.6, 1.5);
+    camera.position.set(center.x + radius * 1.7, center.y + radius * 1.15, center.z + radius * 1.7);
+    camera.lookAt(center);
+    camera.sync(ratio);
+  }
+
+  private bindModelDrop(): void {
+    const target = this.viewport.root;
+    const accepts = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+    target.addEventListener('dragover', (event) => {
+      if (!accepts(event)) return;
+      event.preventDefault();
+      target.classList.add('drop-target');
+    });
+    target.addEventListener('dragleave', () => target.classList.remove('drop-target'));
+    target.addEventListener('drop', (event) => {
+      if (!accepts(event)) return;
+      event.preventDefault();
+      target.classList.remove('drop-target');
+      const file = event.dataTransfer?.files?.[0];
+      if (!file) return;
+      if (!/\.(glb|gltf)$/i.test(file.name)) {
+        toast('Drop a .glb or .gltf model file', 'error', 4000);
+        return;
+      }
+      void (async () => {
+        const data = isTextModel(file.name) ? await file.text() : await file.arrayBuffer();
+        await this.importModel({ name: file.name, data });
+      })();
+    });
+  }
+
   // ------------------------------------------------------------- desktop host
 
   private bindDesktopBridge(): void {
@@ -566,6 +761,7 @@ export class Editor {
     switch (action) {
       case 'new-scene': this.newScene(); break;
       case 'open-scene': this.openSceneDialog(); break;
+      case 'import-model': this.importModelDialog(); break;
       case 'save-scene': this.saveScene(); break;
       case 'save-scene-as': void this.saveSceneToFile(true); break;
       case 'export-scene': this.exportScene(); break;
@@ -817,6 +1013,11 @@ export class Editor {
       if (mod && e.code === 'KeyO') {
         e.preventDefault();
         this.openSceneDialog();
+        return;
+      }
+      if (mod && e.code === 'KeyI') {
+        e.preventDefault();
+        this.importModelDialog();
         return;
       }
       if (mod && e.code === 'KeyD' && !typing) {
@@ -1753,6 +1954,21 @@ function onUpdate(dt, ctx) {
     this.disposeDesktopMenu = null;
     this.engine.dispose();
   }
+}
+
+function isTextModel(name: string): boolean {
+  return name.toLowerCase().endsWith('.gltf');
+}
+
+function describeError(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+function base64ToArrayBuffer(base64: string): ArrayBuffer {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
 }
 
 // Small helper kept local so the inspector contract stays narrow.

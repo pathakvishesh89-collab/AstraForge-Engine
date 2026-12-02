@@ -101,6 +101,13 @@ Every change re-renders instantly; **View → Scene Environment** jumps straight
 - **File → Clear Autosave** resets the next launch to the demo.
 - Autosave can be disabled from the File menu.
 
+### Importing models
+
+**File → Import Model…** (`Ctrl+I`) or dropping a `.glb`/`.gltf` on the viewport imports a model:
+node hierarchy → entities, primitives → mesh renderers, glTF materials → material assets.
+Imported geometry is embedded in the scene bundle, so Save Scene As produces a self-contained file.
+The import is a single undoable command. See [importing](importing.md) for the supported feature set.
+
 In the desktop application the same screen uses native file I/O:
 
 - **Ctrl+S / File → Save Scene** writes the bundle to the last opened or saved `.scene.json` (prompting once if there is none).

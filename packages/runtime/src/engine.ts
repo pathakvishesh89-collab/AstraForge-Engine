@@ -18,6 +18,7 @@ import {
   MeshRenderer,
   PointLight,
   Renderer,
+  type MeshData,
   type RenderOptions,
 } from '@astra/renderer';
 import { PhysicsWorld, RigidBody, BoxCollider } from '@astra/physics';
@@ -25,6 +26,11 @@ import { InputSystem } from '@astra/input';
 import { AudioSystem, AudioSource } from '@astra/audio';
 import { AnimationSystem, AnimationPlayer, type AnimationClipJson } from '@astra/animation';
 import { ScriptComponent, ScriptHost, ScriptLibrary } from '@astra/scripting';
+import {
+  deserializeMeshData,
+  serializeMeshData,
+  type SerializedMeshData,
+} from './mesh-bundle';
 
 export type EngineMode = 'edit' | 'play' | 'paused';
 
@@ -58,6 +64,8 @@ export class Engine {
   readonly input = new InputSystem();
   readonly audio = new AudioSystem();
   readonly animation = new AnimationSystem();
+  /** Imported geometry owned by this engine instance, keyed by asset id. */
+  private readonly importedMeshes = new Map<string, MeshData>();
   readonly scriptLibrary = new ScriptLibrary();
   readonly scripts: ScriptHost;
   readonly editorCamera = new FreeCamera();
@@ -265,15 +273,57 @@ export class Engine {
   }
 
   /** Material/script/animation payload that makes a scene file self-contained. */
-  getSceneBundle(): SceneData & { materials: unknown; scripts: unknown; animations: AnimationClipJson[] } {
+  getSceneBundle(): SceneData & {
+    materials: unknown;
+    scripts: unknown;
+    animations: AnimationClipJson[];
+    meshes: SerializedMeshData[];
+  } {
     const data = serializeScene(this.world) as any;
     data.materials = this.renderer.materials.toJson();
     data.scripts = this.scriptLibrary.toJson();
     data.animations = this.animation.toJson();
+    data.meshes = [...this.importedMeshes.entries()].map(([id, mesh]) => serializeMeshData(id, mesh));
     return data;
   }
 
+  /**
+   * Register geometry that is not a built-in primitive (an imported model) and
+   * keep it inside the scene bundle so saving and reopening preserves it.
+   */
+  registerMesh(id: string, data: MeshData): void {
+    this.importedMeshes.set(id, data);
+    this.renderer.meshes.add(id, data);
+  }
+
+  hasImportedMesh(id: string): boolean {
+    return this.importedMeshes.has(id);
+  }
+
+  importedMeshIds(): string[] {
+    return [...this.importedMeshes.keys()];
+  }
+
+  private restoreBundleMeshes(meshes: SerializedMeshData[]): void {
+    const keep = new Set(meshes.map((mesh) => mesh.id));
+    for (const id of [...this.importedMeshes.keys()]) {
+      if (keep.has(id)) continue;
+      this.importedMeshes.delete(id);
+      this.renderer.meshes.remove(id);
+    }
+    for (const json of meshes) {
+      if (!json || typeof json.id !== 'string') continue;
+      if (this.importedMeshes.has(json.id)) continue;
+      try {
+        this.registerMesh(json.id, deserializeMeshData(json));
+      } catch (err) {
+        log.warn(`Could not restore mesh "${json.id}": ${String(err)}`, 'runtime');
+      }
+    }
+  }
+
   loadSceneBundle(data: any): void {
+    if (Array.isArray(data?.meshes)) this.restoreBundleMeshes(data.meshes as SerializedMeshData[]);
     if (data?.materials) this.renderer.materials.loadJson(data.materials);
     if (data?.scripts) this.scriptLibrary.loadJson(data.scripts);
     if (data?.animations) this.animation.loadJson(data.animations);

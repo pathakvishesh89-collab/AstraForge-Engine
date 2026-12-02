@@ -55,7 +55,8 @@ Details: [docs/desktop.md](docs/desktop.md).
 | Area | What ships |
 | --- | --- |
 | Renderer | WebGL2 / GLSL ES 3.00, HDR `RGBA16F` target, GGX PBR, hemispheric ambient + procedural environment specular, up to 16 point and 8 spot lights, directional shadow map with soft PCF, bloom (5-level down/up sample chain), ACES/Reinhard/linear tone mapping, FXAA, vignette, exponential height fog, procedural sky with sun disk and haze |
-| Scene | Entity/component world, hierarchy with world-space transforms, scene serialisation (v1.1), self-contained scene bundles (meshes by id, materials, scripts, animation clips), autosave, native JSON import/export |
+| Scene | Entity/component world, hierarchy with world-space transforms, scene serialisation (tolerant v1 format), self-contained scene bundles (built-in meshes by id plus imported geometry, materials, scripts, animation clips), autosave, native JSON import/export |
+| Import | **glTF 2.0 / GLB**: node hierarchies, multi-primitive meshes, generated normals, PBR materials, embedded textures, node animations; imported geometry is embedded in saved scenes so a project stays self-contained. See [importing](docs/importing.md) |
 | Physics | Box/sphere/capsule colliders, static/dynamic/kinematic bodies, broad-phase sweep, SAT box manifolds, sequential impulses with friction and restitution, sleeping, raycasts, impulses and grounding queries |
 | Animation | Keyframe clips with linear/step/eased interpolation, quaternion slerp for rotation tracks, looping, per-entity players, JSON round-trip |
 | Audio | WebAudio graph with master/sfx/music/ambient buses, compressor, HRTF panner, procedural synthesised SFX (no audio files), listener sync with the active camera, unlock-on-gesture |
@@ -93,6 +94,7 @@ Requires a WebGL2 capable browser (Chrome/Edge 56+, Firefox 51+, Safari 15+).
 | Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
 | Duplicate / delete | `Ctrl+D` / `Del` |
 | Save / save as / new / open | `Ctrl+S` / `Ctrl+Shift+S` / `Ctrl+N` / `Ctrl+O` |
+| Import model (glTF / GLB) | `Ctrl+I`, or drop a `.glb` on the viewport |
 | Export scene | `Ctrl+E` |
 | Play / pause | `Ctrl+P` (`F5` in the desktop menu) |
 | Stop | `Shift+F5` |
@@ -117,7 +119,7 @@ content             "Astra Foundry" demo scene, materials, animations and script
 apps/editor         the editor application (DOM/SVG UI, no framework)
 desktop             Electron main/preload, icons and electron-builder configuration
 scripts             content exporter, desktop dev launcher
-tests               maths, world, physics, scripting, animation, editor and boot tests
+tests               maths, world, physics, scripting, animation, glTF, editor and boot tests
 .github/workflows   CI + tag-driven Windows/Linux desktop packaging
 ```
 
@@ -135,7 +137,9 @@ Each frame the engine advances a fixed-step accumulator (`Time.tick`), steps phy
 
 Editing and playing share the same world. `play()` snapshots the scene with `serializeScene`; `stop()` restores it, so playing can never corrupt authored data.
 
-Details: [architecture](docs/architecture.md) · [renderer](docs/rendering.md) · [physics](docs/physics.md) · [scripting](docs/scripting.md) · [scene format](docs/scene-format.md) · [editor guide](docs/editor-guide.md) · [desktop](docs/desktop.md).
+Details: [architecture](docs/architecture.md) · [renderer](docs/rendering.md) · [physics](docs/physics.md) · [scripting](docs/scripting.md) · [scene format](docs/scene-format.md) · [editor guide](docs/editor-guide.md) · [importing models](docs/importing.md) · [desktop](docs/desktop.md).
+
+How this engine compares to Unreal, Unity and Godot — feature by feature, including what is missing and why — is documented in [engine gap analysis](docs/engine-gap-analysis.md).
 
 ## Scripting
 
@@ -163,7 +167,7 @@ function onUpdate(dt, ctx) {
 
 ## Testing and CI
 
-60 tests cover vector/quaternion/matrix identities, ray–AABB and frustum maths, world hierarchy and cloning, scene round-trips of the full demo scene, rigid-body settling and raycasts, script lifecycle/hot reload, animation sampling, editor panel rendering/wiring in jsdom, and a full application boot against a stubbed WebGL2 context (scene load → render graph → play → restore).
+67 tests cover vector/quaternion/matrix identities, ray–AABB and frustum maths, world hierarchy and cloning, scene round-trips of the full demo scene, rigid-body settling and raycasts, script lifecycle/hot reload, animation sampling, glTF/GLB parsing (accessors, matrix decomposition, strips, animation channels) and scene-bundle geometry round-trips, editor panel rendering/wiring in jsdom, and a full application boot against a stubbed WebGL2 context (scene load → render graph → play → import → restore).
 
 ```bash
 npm test
@@ -187,7 +191,7 @@ The desktop pipeline ([`.github/workflows/desktop.yml`](.github/workflows/deskto
 AstraForge is a complete, self-contained engine rather than a wrapper over an existing one. Known v1 limits:
 
 - Capsule colliders are approximated by their bounding sphere for stability.
-- Skinned meshes and glTF import are out of scope; meshes are procedural primitives registered in `MeshLibrary`.
+- glTF/GLB import covers static meshes, PBR materials and node animations; **skinned meshes, morph targets, FBX/OBJ and texture compression are not implemented** (tracked in the [gap analysis](docs/engine-gap-analysis.md)).
 - Materials are per-surface PBR parameters (no node graph), scripts are plain JS (no TypeScript compilation at runtime).
 - One shadow-casting directional light.
 - The installers are not code-signed: Windows SmartScreen will show a "More info → Run anyway" prompt on first launch until a signing certificate is configured (`CSC_LINK` / `CSC_KEY_PASSWORD` in CI).

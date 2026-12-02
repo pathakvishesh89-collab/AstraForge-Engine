@@ -13,11 +13,12 @@ AstraForge scenes are JSON documents. The format is versioned and tolerant: unkn
   "entities": [ ],
   "materials": [ ],
   "scripts": [ ],
-  "animations": [ ]
+  "animations": [ ],
+  "meshes": [ ]
 }
 ```
 
-`materials`, `scripts` and `animations` turn a scene into a **self-contained bundle**. `serializeScene` writes only the first six keys; `Engine.getSceneBundle` appends the assets. `Engine.loadSceneBundle` accepts both shapes.
+`materials`, `scripts`, `animations` and `meshes` turn a scene into a **self-contained bundle**. `serializeScene` writes only the first six keys; `Engine.getSceneBundle` appends the assets. `Engine.loadSceneBundle` accepts both shapes.
 
 ## Entities
 
@@ -116,6 +117,8 @@ Colours are `[r, g, b, a]`; directions are normalised vectors.
   "ao": 1
 }
 ```
+
+`meshes` carries geometry that is not a built-in primitive — currently the output of the glTF importer. Each entry is `{ id, name, vertexCount, positions, normals, uvs, colors, indices }` where the five payloads are base64-encoded typed arrays. `Engine.registerMesh(id, data)` adds a runtime mesh and keeps it in this list; `loadSceneBundle` rebuilds every mesh before entities are resolved, so an imported model survives save/reopen.
 
 `scripts` is an array of `{ id, name, description, source }` and `animations` an array of clip JSON:
 

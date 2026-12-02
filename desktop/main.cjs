@@ -104,6 +104,7 @@ function buildMenu() {
     submenu: [
       { label: 'New Scene', accelerator: 'CmdOrCtrl+N', click: () => sendMenu('new-scene') },
       { label: 'Open Scene…', accelerator: 'CmdOrCtrl+O', click: () => sendMenu('open-scene') },
+      { label: 'Import Model… (glTF / GLB)', accelerator: 'CmdOrCtrl+I', click: () => sendMenu('import-model') },
       { type: 'separator' },
       { label: 'Save Scene', accelerator: 'CmdOrCtrl+S', click: () => sendMenu('save-scene') },
       { label: 'Save Scene As…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenu('save-scene-as') },
@@ -304,6 +305,31 @@ ipcMain.handle('desktop:open-scene', async () => {
     return { name: path.basename(filePath), path: filePath, text };
   } catch (err) {
     return { name: path.basename(filePath), path: filePath, text: '', error: String(err) };
+  }
+});
+
+ipcMain.handle('desktop:import-model', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Import 3D Model',
+    properties: ['openFile'],
+    filters: [
+      { name: '3D Models', extensions: ['glb', 'gltf'] },
+      { name: 'glTF Binary', extensions: ['glb'] },
+      { name: 'glTF JSON', extensions: ['gltf'] },
+      { name: 'All Files', extensions: ['*'] },
+    ],
+  });
+  if (result.canceled || result.filePaths.length === 0) return null;
+  const filePath = result.filePaths[0];
+  try {
+    const buffer = await fs.readFile(filePath);
+    return {
+      name: path.basename(filePath),
+      path: filePath,
+      base64: buffer.toString('base64'),
+    };
+  } catch (err) {
+    return { name: path.basename(filePath), path: filePath, base64: '', error: String(err) };
   }
 });
 

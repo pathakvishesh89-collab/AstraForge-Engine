@@ -15,6 +15,7 @@ export default defineConfig({
       '@astra/audio': pkg('audio'),
       '@astra/assets': pkg('assets'),
       '@astra/animation': pkg('animation'),
+      '@astra/importer': pkg('importer'),
       '@astra/scripting': pkg('scripting'),
       '@astra/runtime': pkg('runtime'),
       '@astra/content': fileURLToPath(new URL('./content/src/index.ts', import.meta.url)),

@@ -26,6 +26,13 @@ export interface DesktopSaveResult {
   error?: string;
 }
 
+export interface DesktopImportFile {
+  name: string;
+  path: string;
+  base64: string;
+  error?: string;
+}
+
 export interface DesktopVersions {
   app: string;
   electron: string;
@@ -40,6 +47,7 @@ export interface AstraDesktopBridge {
   readonly platform: string;
   versions(): Promise<DesktopVersions>;
   openScene(): Promise<DesktopSceneFile | null>;
+  importModel(): Promise<DesktopImportFile | null>;
   saveScene(request: DesktopSaveRequest): Promise<DesktopSaveResult>;
   showAbout(): Promise<boolean>;
   onMenu(callback: (action: string) => void): () => void;

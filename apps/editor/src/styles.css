@@ -844,6 +844,22 @@ code {
   overflow: hidden;
 }
 
+.viewport.drop-target::after {
+  content: 'Drop .glb / .gltf to import';
+  position: absolute;
+  inset: 10px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent, #ffa63d);
+  border-radius: 10px;
+  background: rgba(255, 166, 61, 0.08);
+  color: var(--accent, #ffa63d);
+  font: 600 13px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  z-index: 30;
+}
+
 .viewport-canvas {
   position: absolute;
   inset: 0;

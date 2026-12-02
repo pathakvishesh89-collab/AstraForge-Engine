@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('astraDesktop', {
   platform: process.platform,
   versions: () => ipcRenderer.invoke('desktop:versions'),
   openScene: () => ipcRenderer.invoke('desktop:open-scene'),
+  importModel: () => ipcRenderer.invoke('desktop:import-model'),
   saveScene: (payload) => ipcRenderer.invoke('desktop:save-scene', payload),
   showAbout: () => ipcRenderer.invoke('desktop:about'),
   onMenu: (callback) => {

@@ -25,6 +25,7 @@ export default defineConfig({
       '@astra/input': pkg('input'),
       '@astra/audio': pkg('audio'),
       '@astra/animation': pkg('animation'),
+      '@astra/importer': pkg('importer'),
       '@astra/scripting': pkg('scripting'),
       '@astra/runtime': pkg('runtime'),
       '@astra/content': fileURLToPath(new URL('./content/src/index.ts', import.meta.url)),

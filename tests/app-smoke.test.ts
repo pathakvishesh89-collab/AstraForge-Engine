@@ -10,6 +10,7 @@ import { Quat, Vec3 } from '@astra/math';
 import { Logger, World, serializeScene } from '@astra/core';
 import { CameraComponent, MeshRenderer, PointLight } from '@astra/renderer';
 import { Editor } from '../apps/editor/src/editor';
+import { buildTriangleGlb } from './helpers/glb';
 
 type AnyGL = Record<string, any>;
 
@@ -239,6 +240,35 @@ describe('Application smoke test', () => {
     expect(editor.engine.mode).toBe('edit');
     expect(editor.engine.world.findByName('Energy Core')).not.toBeNull();
     expect(editor.hierarchy.root.querySelectorAll('.hierarchy-row').length).toBeGreaterThan(15);
+
+    editor.dispose();
+    app.remove();
+    localStorage.clear();
+  });
+
+  it('imports a glTF model, registers its geometry and keeps it in the saved bundle', async () => {
+    localStorage.clear();
+    const app = document.createElement('div');
+    document.body.appendChild(app);
+    const editor = new Editor(document.createElement('canvas'));
+    editor.mount(app);
+
+    const before = editor.engine.world.entityCount;
+    await editor.importModel({ name: 'fixture.glb', data: buildTriangleGlb() });
+
+    expect(editor.engine.world.entityCount).toBeGreaterThan(before);
+    expect(editor.engine.importedMeshIds()).toContain('gltf:fixture:mesh:0:0');
+    expect(editor.engine.world.findByName('Triangle')).not.toBeNull();
+
+    const bundle = editor.engine.getSceneBundle();
+    expect(bundle.meshes.some((mesh) => mesh.id === 'gltf:fixture:mesh:0:0')).toBe(true);
+
+    // A fresh engine loading the bundle must rebuild the imported geometry.
+    editor.engine.loadSceneBundle(bundle);
+    expect(editor.engine.hasImportedMesh('gltf:fixture:mesh:0:0')).toBe(true);
+    expect(editor.engine.world.findByName('Triangle')).not.toBeNull();
+    editor.engine.tick(1 / 60);
+    expect(editor.engine.renderer.stats.width).toBeGreaterThan(0);
 
     editor.dispose();
     app.remove();
