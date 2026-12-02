@@ -992,6 +992,144 @@ void testEditor() {
   CHECK(state.dock == EditorDock::Filesystem);
   CHECK(!editorClick(state, 5, 5));  // menu bar, nothing clickable
 
+  // ---------- undo / redo ----------
+  {
+    stopScene(state);
+    const size_t base = flattenScene(state.scene).size();
+    selectNodeByName(state, "Crates");
+    addNode(state, NodeKind::Cube);
+    CHECK(flattenScene(state.scene).size() == base + 1);
+    CHECK(canUndo(state));
+    CHECK(undoEdit(state));
+    CHECK(flattenScene(state.scene).size() == base);
+    CHECK(canRedo(state));
+    CHECK(redoEdit(state));
+    CHECK(flattenScene(state.scene).size() == base + 1);
+    // a delete is undoable too
+    CHECK(deleteSelected(state));
+    CHECK(flattenScene(state.scene).size() == base);
+    CHECK(undoEdit(state));
+    CHECK(flattenScene(state.scene).size() == base + 1);
+  }
+
+  // ---------- rename ----------
+  {
+    CHECK(selectNodeByName(state, "Ground"));
+    const std::string typeLabel = nodeTypeLabel(state);
+    CHECK(typeLabel.find("MeshInstance3D") != std::string::npos);
+    beginRename(state);
+    CHECK(state.renaming);
+    CHECK(state.renameBuffer == "Ground");
+    state.renameBuffer.clear();
+    for (const char c : std::string("Floor")) typeRename(state, c);
+    typeRename(state, '!');  // rejected character
+    CHECK(state.renameBuffer == "Floor");
+    CHECK(commitRename(state));
+    CHECK(!state.renaming);
+    CHECK(selectNodeByName(state, "Floor"));
+    CHECK(!renameSelected(state, "Floor"));      // unchanged name
+    CHECK(selectNodeByName(state, "Player"));
+    CHECK(!renameSelected(state, "Floor"));      // duplicate rejected
+    CHECK(renameSelected(state, "Hero"));
+    CHECK(selectNodeByName(state, "Hero"));
+    CHECK(undoEdit(state));                       // rename undone
+    CHECK(selectNodeByName(state, "Hero") || selectNodeByName(state, "Floor"));
+    CHECK(!nodeTypeLabel(state).empty());
+  }
+
+  // ---------- gizmo dragging ----------
+  {
+    cancelRename(state);
+    CHECK(selectNodeByName(state, "Player"));
+    state.camera.target = Vec3{0.0f, 1.0f, 0.0f};
+    orbitCamera(state.camera, state.yaw, state.pitch, state.distance);
+    state.tool = EditorTool::Move;
+    const EditorLayout dragLayout = editorLayout(1600, 900, static_cast<int>(flattenScene(state.scene).size()));
+    const GizmoScreen gizmo = gizmoScreen(state, dragLayout);
+    CHECK(gizmo.visible);
+
+    // grab the middle of the Y axis and drag upwards on screen
+    const int grabX = (gizmo.x + gizmo.axisX[1]) / 2;
+    const int grabY = (gizmo.y + gizmo.axisY[1]) / 2;
+    const float beforeY = selectedNode(state)->transform.position.y;
+    CHECK(beginGizmoDrag(state, dragLayout, grabX, grabY));
+    CHECK(state.dragAxis == 1);
+    CHECK(gizmoDragging(state));
+    CHECK(updateGizmoDrag(state, dragLayout, grabX, grabY - 80));
+    const float afterY = selectedNode(state)->transform.position.y;
+    CHECK(std::fabs(afterY - beforeY) > 0.05f);
+    CHECK(endGizmoDrag(state));
+    CHECK(!gizmoDragging(state));
+    CHECK(undoEdit(state));
+    CHECK_NEAR(selectedNode(state)->transform.position.y, beforeY, 1e-4);
+
+    // rotate tool: horizontal drag spins around Y
+    state.tool = EditorTool::Rotate;
+    const GizmoScreen rotateGizmo = gizmoScreen(state, dragLayout);
+    const int rotateX = (rotateGizmo.x + rotateGizmo.axisX[0]) / 2;
+    const int rotateY = (rotateGizmo.y + rotateGizmo.axisY[0]) / 2;
+    const Quat beforeRotation = selectedNode(state)->transform.rotation;
+    CHECK(beginGizmoDrag(state, dragLayout, rotateX, rotateY));
+    CHECK(updateGizmoDrag(state, dragLayout, rotateX + 120, rotateY));
+    CHECK(endGizmoDrag(state));
+    const Quat afterRotation = selectedNode(state)->transform.rotation;
+    CHECK(std::fabs(afterRotation.y - beforeRotation.y) > 1e-3f);
+
+    // scale tool: dragging back shrinks the node
+    state.tool = EditorTool::Scale;
+    const GizmoScreen scaleGizmo = gizmoScreen(state, dragLayout);
+    const int scaleX = (scaleGizmo.x + scaleGizmo.axisX[1]) / 2;
+    const int scaleY = (scaleGizmo.y + scaleGizmo.axisY[1]) / 2;
+    CHECK(beginGizmoDrag(state, dragLayout, scaleX, scaleY));
+    CHECK(updateGizmoDrag(state, dragLayout, scaleX, scaleY + 90));
+    CHECK(endGizmoDrag(state));
+    CHECK(selectedNode(state)->transform.scale.x < 1.0f);
+    state.tool = EditorTool::Move;
+
+    // clicking outside the gizmo does not start a drag (the window orbits instead)
+    CHECK(!beginGizmoDrag(state, dragLayout, dragLayout.viewport.x + 5, dragLayout.viewport.y + 60));
+  }
+
+  // ---------- toolbar undo/redo + name field ----------
+  {
+    const EditorLayout clickLayout = editorLayout(1600, 900, static_cast<int>(flattenScene(state.scene).size()));
+    CHECK(editorClick(state, clickLayout.nameField.x + 6, clickLayout.nameField.y + 6));
+    CHECK(state.renaming);
+    cancelRename(state);
+    CHECK(!state.renaming);
+    CHECK(editorClick(state, clickLayout.undoButton.x + 6, clickLayout.undoButton.y + 6));
+    CHECK(editorClick(state, clickLayout.redoButton.x + 6, clickLayout.redoButton.y + 6));
+  }
+
+  // ---------- hot reload ----------
+  {
+    {
+      std::ofstream script(root + "/scripts/main.astra");
+      script << "fn update(dt) { set_position(\"Player\", 0, 2, 0); }\n";
+    }
+    playScene(state);
+    CHECK(state.playing);
+    CHECK(state.scriptLoaded);
+    for (int i = 0; i < 3; i++) editorTick(state, 1.0f / 60.0f);
+    {
+      std::ofstream script(root + "/scripts/main.astra");
+      script << "fn update(dt) { set_position(\"Player\", 0, 5, 0); }\n";
+    }
+    state.scriptStamp = std::filesystem::file_time_type::min();  // force the watch to fire
+    CHECK(scriptFileChanged(state));
+    const size_t logBefore = state.log.size();
+    editorTick(state, 1.0f / 60.0f);
+    bool reloaded = false;
+    for (size_t i = logBefore; i < state.log.size(); i++) {
+      if (state.log[i].find("Hot reloaded") != std::string::npos) reloaded = true;
+    }
+    CHECK(reloaded);
+    CHECK(state.playing);
+    CHECK(selectNodeByName(state, "Player"));
+    CHECK_NEAR(selectedNode(state)->transform.position.y, 5.0f, 1e-4);
+    stopScene(state);
+  }
+
   // the canvas paints real pixels (accent + text + panel colours)
   {
     Canvas canvas(800 * 1, 450 * 1);

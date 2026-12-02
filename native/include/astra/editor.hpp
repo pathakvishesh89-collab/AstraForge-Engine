@@ -11,6 +11,7 @@
 // so CI can assert the UI pixels without a window.
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -54,6 +55,18 @@ struct EditorState {
   bool dirty = false;
   bool addNodeOpen = false;
   int editField = -1;               // 0..2 position, 3..5 rotation (degrees), 6..8 scale
+  bool renaming = false;
+  std::string renameBuffer;
+
+  // Viewport gizmo dragging (Godot-style handles: X/Y/Z arrows).
+  int dragAxis = -1;                // 0 = X, 1 = Y, 2 = Z, -1 = not dragging
+  float dragStartValue = 0.0f;
+  float dragStartAngle = 0.0f;
+  int dragStartX = 0;
+  int dragStartY = 0;
+  float dragScreenDirX = 0.0f;      // screen-space direction of the dragged axis
+  float dragScreenDirY = 0.0f;
+  float dragPixelsPerUnit = 1.0f;
   double playTime = 0.0;
   long long playFrames = 0;
   double frameMs = 0.0;
@@ -64,6 +77,17 @@ struct EditorState {
 
   std::vector<std::string> log;
   std::string status = "READY";
+
+  struct UndoEntry {
+    Scene scene;
+    int selected = 0;
+    std::string label;
+  };
+  std::vector<UndoEntry> undoStack;
+  std::vector<UndoEntry> redoStack;
+
+  std::filesystem::file_time_type scriptStamp{};
+  bool hotReloadWatching = false;
 
   float yaw = 34.0f;
   float pitch = 19.0f;
@@ -87,6 +111,8 @@ struct EditorLayout {
   UiRect pauseButton;
   UiRect stopButton;
   UiRect resetButton;
+  UiRect undoButton;
+  UiRect redoButton;
   UiRect sceneDock;
   UiRect sceneHeader;
   UiRect treeRows;        // first row starts at treeRows.y, each row is rowHeight tall
@@ -135,7 +161,10 @@ enum class EditorHitKind {
   FieldMinus,
   FieldPlus,
   FieldValue,
-  AddNodeItem
+  AddNodeItem,
+  Undo,
+  Redo,
+  NameField
 };
 
 struct EditorHit {
@@ -172,6 +201,45 @@ std::string fieldText(const EditorState& state, int field);
 
 /** Appends a line to the console (and keeps the log bounded). */
 void logLine(EditorState& state, const std::string& line);
+
+/** Undo/redo snapshots (scene + selection). */
+void pushUndo(EditorState& state, const std::string& label);
+bool undoEdit(EditorState& state);
+bool redoEdit(EditorState& state);
+bool canUndo(const EditorState& state);
+bool canRedo(const EditorState& state);
+
+/** Renames the selected node (undoable, validates empty/duplicate names). */
+bool renameSelected(EditorState& state, const std::string& name);
+void beginRename(EditorState& state);
+void typeRename(EditorState& state, char character);
+void backspaceRename(EditorState& state);
+bool commitRename(EditorState& state);
+void cancelRename(EditorState& state);
+
+/** Godot-style node type label for the inspector ("MeshInstance3D", "Node3D"). */
+std::string nodeTypeLabel(const EditorState& state);
+
+/** Gizmo geometry: where the selected node's gizmo lands on screen. */
+struct GizmoScreen {
+  bool visible = false;
+  int x = 0;
+  int y = 0;
+  int axisX[3] = {0, 0, 0};   // end points of the three axes in viewport pixels
+  int axisY[3] = {0, 0, 0};
+};
+
+GizmoScreen gizmoScreen(const EditorState& state, const EditorLayout& layout);
+
+/** Starts/updates/commits a viewport transform drag. `tool` decides what the axis does. */
+bool beginGizmoDrag(EditorState& state, const EditorLayout& layout, int mouseX, int mouseY);
+bool updateGizmoDrag(EditorState& state, const EditorLayout& layout, int mouseX, int mouseY);
+bool endGizmoDrag(EditorState& state);
+bool gizmoDragging(const EditorState& state);
+
+/** Recompiles the project script in place (keeps play time). Used by hot reload. */
+bool reloadScript(EditorState& state);
+bool scriptFileChanged(const EditorState& state);
 
 /** Play / pause / stop, exactly like the toolbar buttons. */
 void playScene(EditorState& state);

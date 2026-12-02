@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(astraforge_native VERSION 1.5.0 LANGUAGES CXX)
+project(astraforge_native VERSION 1.6.0 LANGUAGES CXX)
 
 find_package(Threads REQUIRED)
 

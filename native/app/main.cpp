@@ -30,7 +30,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr const char* kEngineVersion = "1.5.0";
+constexpr const char* kEngineVersion = "1.6.0";
 
 struct Options {
   int width = 1600;

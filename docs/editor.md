@@ -23,7 +23,11 @@ astraforge --editor editor.png --editor-project ./MY_WORLD --editor-play --edito
 | **Add node** | `+ ADD NODE` opens a popover with Cube, Sphere, Plane, Torus, Cylinder and Node3D. New nodes are created under the selected node (or at the root when the selection is a mesh) with unique names. |
 | **Delete** | `DELETE` removes the selected node and its children. |
 | **Inspector** | Node name, transform (position / rotation in degrees / scale) with `-` / `+` steppers (0.1 units, 5° for rotation), material swatch with metallic/roughness, and the project script status. |
-| **Viewport** | Real render of the scene by the CPU rasteriser at the viewport's resolution, letterboxed into the panel, with a `PERSPECTIVE` label, active tool, camera hints and a three-axis gizmo at the selected node's world position. Drag to orbit, wheel to zoom. |
+| **Viewport** | Real render of the scene by the CPU rasteriser at the viewport's resolution, letterboxed into the panel, with a `PERSPECTIVE` label, active tool, camera hints and a three-axis gizmo at the selected node's world position. Drag empty space to orbit, wheel to zoom. |
+| **Gizmo dragging** | Grab the **X / Y / Z** handle and drag: Move slides the node along that world axis, Rotate spins it around Y (the handle that was grabbed), Scale grows/shrinks it uniformly. The maths projects the axis into screen space, so the node follows the mouse 1:1; the active axis highlights. |
+| **Undo / redo** | Every add, delete, inspector step, rename and gizmo drag pushes a scene+selection snapshot. `Ctrl+Z`, `Ctrl+Y` / `Ctrl+Shift+Z`, or the toolbar `UNDO` / `REDO` buttons (40 entries deep). |
+| **Rename** | Click the name field (or `F2`), type, `Enter` commits (and saves), `Esc` cancels. Duplicate and empty names are rejected with a message. The inspector shows the Godot-style type (`MeshInstance3D · SphereMesh`, `Node3D`). |
+| **Hot reload** | While playing, the editor watches `scripts/main.astra`; saving the file recompiles the VM **without losing play time**, and the console logs `Hot reloaded …`. A script that no longer compiles keeps the old one running and reports the error. |
 | **Toolbar** | `SELECT` / `MOVE` / `ROTATE` / `SCALE` (1–4), `PLAY` / `PAUSE` / `STOP` (Space / F5) and `RESET CAMERA` (F). The rotate tool quadruples the inspector's angular step. |
 | **Play mode** | Runs the project's `scripts/main.astra` through the AstraScript VM, ticking `update(dt)` and writing the script's `print()` output into the console (`[script] …`). Save-restore on stop. |
 | **Console** | Output tab with the editor log, script output and errors; FILESYSTEM tab listing the project's real files. |
@@ -54,12 +58,14 @@ small and readable instead of embedding vertex buffers.
 
 | Input | Action |
 | --- | --- |
-| Left click | Docks and toolbar; on empty viewport space starts an orbit drag |
+| Left click | Docks and toolbar; on a gizmo handle starts a transform drag; on empty viewport space starts an orbit drag |
 | Drag / wheel | Orbit / zoom the editor camera |
 | `1` `2` `3` `4` | Select / Move / Rotate / Scale tool |
 | `Space` | Play, then pause/resume |
 | `F5` | Stop playback and restore the scene |
 | `Ctrl+S` | Save `scenes/main.astra.scene` |
+| `F2` / click name | Rename the selected node (`Enter` commits, `Esc` cancels) |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo (toolbar buttons too) |
 | `F` | Reset the camera |
 | `W` / `F6` | Toggle the gizmo |
 | `P` | Save `astraforge-editor.png` (the full editor, 2× supersampled) |
@@ -75,19 +81,21 @@ The CLI equivalents exist for every screen the CI asserts:
 tree flattening (depth/indices), selection by index and name, add-node nesting and unique names, delete,
 inspector nudges and rotation round-tripping, save → mutate → load round trip, play mode advancing the
 script (positions actually change, output captured as `[script] tick …`), pause freezing time, stop
-resetting, a broken script being reported instead of crashing, toolbar/tree/popover/tab hit-testing, and
-that the canvas really paints panel and accent pixels (plus a written PNG).
+resetting, a broken script being reported instead of crashing, toolbar/tree/popover/tab hit-testing,
+undo/redo of adds, deletes and transforms, renaming (including duplicate rejection), gizmo dragging with
+all three tools (position, rotation, scale) verified against the projected handles, hot reload replacing
+the running script mid-play, and that the canvas really paints panel and accent pixels (plus a written PNG).
 
 CI also renders `editor.png` at 1600×900 with `--editor-play`, asserts the PNG signature and dimensions,
 and greps the run log for the node count, play state and script status.
 
 ## Honest limits
 
-- **No viewport gizmo dragging yet** — the gizmo shows the selection and its axes, but transforms are edited
-  with the inspector steppers (or scripts). Dragging handles is the next step.
-- **No undo/redo, multi-select, copy/paste, rename field, or drag-and-drop re-parenting.**
+- **No multi-select, copy/paste, or drag-and-drop re-parenting** in the scene tree yet (undo/redo and
+  renaming are in).
+- **Gizmo dragging is axis-only**: X/Y/Z handles, no plane handles, no local-space toggle, no snapping
+  modifier, and rotation is around Y only.
 - **No 2D workspace, no asset importer UI, no shader/material editors, no animation timeline.**
-- **No hot reload**: editing the script requires STOP → PLAY (the VM recompiles on play).
 - **One script per project**, attached to the scene rather than to individual nodes (a Godot-style
   node-attached script list is planned).
 - The editor renders the CPU rasteriser; the D3D11 path is available in the viewer shell and CLI.

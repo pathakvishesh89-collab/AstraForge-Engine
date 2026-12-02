@@ -49,7 +49,10 @@ exact screen to a PNG and asserts it on every push.
 | Scene tree | Selects real nodes, shows depth and MESH/NODE type, counts them |
 | + ADD NODE | Popover creating Cube / Sphere / Plane / Torus / Cylinder / Node3D, nested under the selection |
 | Inspector | Position / rotation / scale steppers, material swatch, script status |
-| Viewport | Real CPU render, orbit + zoom, `PERSPECTIVE` label, three-axis gizmo at the selection |
+| Viewport | Real CPU render, orbit + zoom, `PERSPECTIVE` label, **draggable X/Y/Z gizmo** (move / rotate / scale) |
+| Undo / redo | Scene + selection snapshots for adds, deletes, inspector edits, renames and gizmo drags (`Ctrl+Z`, `Ctrl+Y`, toolbar) |
+| Rename | Click the name field or `F2`, type, `Enter` — duplicates rejected, undoable |
+| Hot reload | Save `scripts/main.astra` while playing and the VM recompiles without losing play time |
 | Toolbar | Select · Move · Rotate · Scale (`1`–`4`), Play / Pause / Stop (`Space`, `F5`), Reset camera (`F`) |
 | Play mode | Runs `scripts/main.astra`, prints script output into the console, restores the scene on Stop |
 | Scenes | `scenes/main.astra.scene` JSON (nodes, materials, transforms, sun, fog), saved with `Ctrl+S` |
@@ -311,12 +314,12 @@ scene is moved or wrapped by the importer. Missing targets are counted and repor
 Every push runs `.github/workflows/native.yml` on **Ubuntu (gcc)** and **Windows (MSVC)**:
 
 - builds the whole engine (core, CLI, tests, Win32 shell, Win32 launcher),
-- runs **72 306 assertions** — math, primitives, OBJ, PNG encode **and** decode round-trips, JSON/base64,
+- runs **72 365 assertions** — math, primitives, OBJ, PNG encode **and** decode round-trips, JSON/base64,
   glTF import + animation sampling (slerped rotation, clamped ends, missing targets), texture sampling changing pixels, serial vs parallel bit-identical rendering, physics
   resting/stacking, launcher project creation + manifest parsing + hit testing, the AstraScript VM
   (arithmetic, scoping, recursion, error paths, step budget, scene bindings), the editor model (tree,
-  selection, add/delete, inspector, scene round-trip, play mode, hit-testing, painted pixels), depth
-  ordering, shadows, post-processing,
+  selection, add/delete, inspector, undo/redo, rename, gizmo drags, hot reload, scene round-trip, play
+  mode, hit-testing, painted pixels), depth ordering, shadows, post-processing,
 - renders a 1600×900 frame and asserts the PNG signature, dimensions and payload,
 - imports `native/tests/assets/textured_cube.gltf` and asserts mesh/triangle/material/texture/node counts,
 - **runs AstraScript** (`samples/orbit.astra`, `samples/bounce.astra`), greps the update counts and printed
@@ -343,16 +346,16 @@ Every push runs `.github/workflows/native.yml` on **Ubuntu (gcc)** and **Windows
 - **Textures:** PNG only; no JPEG/KTX2, no normal maps/tangents, no mipmaps on the CPU path.
 - **Physics:** sphere/box rigid bodies, contacts and friction; no rotation/torque, joints, or CCD.
 - **Lighting:** one directional sun with one shadow map; no point/spot lights, no GI/probes.
-- **Editor:** real but young — no gizmo *dragging* (transform via inspector steppers), no undo/redo,
-  multi-select, rename field or drag-and-drop re-parenting; no 2D workspace, asset-import UI, material
-  editor, animation timeline, or hot reload (STOP → PLAY recompiles the script). One script per project,
-  attached to the scene rather than to single nodes.
+- **Editor:** real but young — gizmo dragging is axis-only (no plane handles, local space or snapping) and
+  rotation is Y-only; no multi-select, copy/paste or drag-and-drop re-parenting; no 2D workspace,
+  asset-import UI, material editor or animation timeline. One script per project, attached to the scene
+  rather than to single nodes.
 - **Performance:** the CPU rasteriser is a correctness/reference path (≈0.5 s for 1280×720 with 2× SSAA),
   not a 144 Hz renderer. The D3D11 path is the interactive one.
 
-Roadmap in order: gizmo dragging + undo/redo in the editor → hot reload → AstraScript bytecode compiler and
-arrays/maps → input & physics bindings → skeletal skinning + animation blending → per-node scripts and a
-timeline → Vulkan backend → point/spot lights + shadow cascades → box rotation & joints in physics.
+Roadmap in order: scene-tree drag-and-drop + multi-select → AstraScript bytecode compiler and arrays/maps →
+input & physics bindings → per-node scripts and an animation timeline → skeletal skinning + blending →
+Vulkan backend → point/spot lights + shadow cascades → box rotation & joints in physics.
 
 ---
 

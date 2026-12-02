@@ -36,6 +36,7 @@ const UiColor kDanger = rgb(206, 96, 96);
 const UiColor kAxisX = rgb(228, 104, 104);
 const UiColor kAxisY = rgb(122, 200, 126);
 const UiColor kAxisZ = rgb(98, 154, 232);
+constexpr const char* kEditorVersion = "1.6.0";
 
 struct Painter {
   Canvas& canvas;
@@ -365,6 +366,7 @@ int addNodeNamed(EditorState& state, NodeKind kind, const std::string& name) {
   const std::string primitive = nodeKindPrimitive(kind);
   const int mesh = meshForPrimitive(state.scene, cache, primitive == "empty" ? "" : primitive);
 
+  pushUndo(state, "add " + name);
   Node node;
   node.name = name;
   node.mesh = mesh;
@@ -416,6 +418,7 @@ bool deleteSelected(EditorState& state) {
   std::function<bool(std::vector<Node>&)> erase = [&](std::vector<Node>& nodes) {
     for (size_t i = 0; i < nodes.size(); i++) {
       if (counter == state.selected) {
+        pushUndo(state, "delete " + nodes[i].name);
         logLine(state, "Deleted node " + nodes[i].name);
         nodes.erase(nodes.begin() + static_cast<long>(i));
         state.dirty = true;
@@ -435,6 +438,7 @@ bool deleteSelected(EditorState& state) {
 bool nudgeField(EditorState& state, int field, float delta) {
   Node* node = selectedNode(state);
   if (!node || field < 0 || field > 8) return false;
+  pushUndo(state, "inspector edit");
   Transform& transform = node->transform;
   if (field < 3) {
     float* axis = field == 0 ? &transform.position.x : (field == 1 ? &transform.position.y : &transform.position.z);
@@ -474,6 +478,137 @@ std::string fieldText(const EditorState& state, int field) {
   return formatFloat(value);
 }
 
+void pushUndo(EditorState& state, const std::string& label) {
+  EditorState::UndoEntry entry;
+  entry.scene = state.scene;
+  entry.selected = state.selected;
+  entry.label = label;
+  state.undoStack.push_back(std::move(entry));
+  if (state.undoStack.size() > 40) state.undoStack.erase(state.undoStack.begin());
+  state.redoStack.clear();
+}
+
+bool canUndo(const EditorState& state) { return !state.undoStack.empty(); }
+bool canRedo(const EditorState& state) { return !state.redoStack.empty(); }
+
+bool undoEdit(EditorState& state) {
+  if (state.undoStack.empty()) {
+    state.status = "NOTHING TO UNDO";
+    return false;
+  }
+  EditorState::UndoEntry entry = std::move(state.undoStack.back());
+  state.undoStack.pop_back();
+
+  EditorState::UndoEntry redo;
+  redo.scene = state.scene;
+  redo.selected = state.selected;
+  redo.label = entry.label;
+  state.redoStack.push_back(std::move(redo));
+
+  state.scene = std::move(entry.scene);
+  state.selected = entry.selected;
+  state.dirty = true;
+  state.status = "UNDO " + entry.label;
+  logLine(state, "Undo: " + entry.label);
+  return true;
+}
+
+bool redoEdit(EditorState& state) {
+  if (state.redoStack.empty()) {
+    state.status = "NOTHING TO REDO";
+    return false;
+  }
+  EditorState::UndoEntry entry = std::move(state.redoStack.back());
+  state.redoStack.pop_back();
+
+  EditorState::UndoEntry undo;
+  undo.scene = state.scene;
+  undo.selected = state.selected;
+  undo.label = entry.label;
+  state.undoStack.push_back(std::move(undo));
+
+  state.scene = std::move(entry.scene);
+  state.selected = entry.selected;
+  state.dirty = true;
+  state.status = "REDO " + entry.label;
+  logLine(state, "Redo: " + entry.label);
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Rename (inspector name field)
+// ---------------------------------------------------------------------------
+std::string nodeTypeLabel(const EditorState& state) {
+  const Node* node = selectedNode(state);
+  if (!node) return "NO SELECTION";
+  if (node->primitive.empty() || node->primitive == "empty") return "Node3D";
+  if (node->primitive == "cube") return "MeshInstance3D · BoxMesh";
+  if (node->primitive == "sphere") return "MeshInstance3D · SphereMesh";
+  if (node->primitive == "plane") return "MeshInstance3D · PlaneMesh";
+  if (node->primitive == "torus") return "MeshInstance3D · TorusMesh";
+  if (node->primitive == "cylinder") return "MeshInstance3D · CylinderMesh";
+  return "MeshInstance3D · " + node->primitive;
+}
+
+bool renameSelected(EditorState& state, const std::string& name) {
+  Node* node = selectedNode(state);
+  if (!node) return false;
+  std::string trimmed = name;
+  while (!trimmed.empty() && trimmed.front() == ' ') trimmed.erase(trimmed.begin());
+  while (!trimmed.empty() && trimmed.back() == ' ') trimmed.pop_back();
+  if (trimmed.empty() || trimmed == node->name) return false;
+  for (const EditorNodeRow& row : flattenScene(state.scene)) {
+    if (row.name == trimmed) {
+      state.status = "NAME ALREADY USED";
+      logLine(state, "Rename failed: \"" + trimmed + "\" already exists");
+      return false;
+    }
+  }
+  pushUndo(state, "rename " + node->name);
+  const std::string before = node->name;
+  node->name = trimmed;
+  state.dirty = true;
+  state.status = "RENAMED";
+  logLine(state, "Renamed " + before + " -> " + trimmed);
+  return true;
+}
+
+void beginRename(EditorState& state) {
+  const Node* node = selectedNode(state);
+  if (!node) return;
+  state.renaming = true;
+  state.renameBuffer = node->name;
+  state.status = "TYPING NAME";
+}
+
+void typeRename(EditorState& state, char character) {
+  if (!state.renaming) return;
+  if (state.renameBuffer.size() >= 32) return;
+  const bool allowed = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
+                       (character >= '0' && character <= '9') || character == ' ' || character == '-' ||
+                       character == '_';
+  if (allowed) state.renameBuffer.push_back(character);
+}
+
+void backspaceRename(EditorState& state) {
+  if (!state.renaming || state.renameBuffer.empty()) return;
+  state.renameBuffer.pop_back();
+}
+
+bool commitRename(EditorState& state) {
+  if (!state.renaming) return false;
+  const std::string candidate = state.renameBuffer;
+  state.renaming = false;
+  state.renameBuffer.clear();
+  return renameSelected(state, candidate);
+}
+
+void cancelRename(EditorState& state) {
+  state.renaming = false;
+  state.renameBuffer.clear();
+  state.status = "READY";
+}
+
 void logLine(EditorState& state, const std::string& line) {
   state.log.push_back(line);
   if (state.log.size() > 200) state.log.erase(state.log.begin(), state.log.begin() + 60);
@@ -506,6 +641,9 @@ void playScene(EditorState& state) {
   if (fs::exists(state.scriptFile)) {
     if (state.gameplay.loadFile(state.scriptFile, &error) && state.gameplay.validate(&error)) {
       state.scriptLoaded = true;
+      std::error_code stampCode;
+      state.scriptStamp = fs::last_write_time(state.scriptFile, stampCode);
+      state.hotReloadWatching = !stampCode;
       logLine(state, "Running " + state.scriptFile);
     } else {
       state.scriptError = error;
@@ -548,8 +686,47 @@ void stopScene(EditorState& state) {
   if (fs::exists(state.sceneFile) && !loadScene(state, &error)) logLine(state, "Could not restore scene: " + error);
 }
 
+bool scriptFileChanged(const EditorState& state) {
+  if (!state.hotReloadWatching || state.scriptFile.empty()) return false;
+  std::error_code code;
+  if (!fs::exists(state.scriptFile, code)) return false;
+  const auto stamp = fs::last_write_time(state.scriptFile, code);
+  if (code) return false;
+  return stamp != state.scriptStamp;
+}
+
+bool reloadScript(EditorState& state) {
+  if (!state.playing) return false;
+  std::string error;
+  state.gameplay.scene = &state.scene;
+  state.gameplay.reset();
+  state.gameplay.engine.setOutput([&state](const std::string& line) { logLine(state, "[script] " + line); });
+  const double keptTime = state.playTime;
+  const long long keptFrames = state.playFrames;
+  if (!state.gameplay.loadFile(state.scriptFile, &error) || !state.gameplay.validate(&error)) {
+    state.scriptLoaded = false;
+    state.scriptError = error;
+    logLine(state, "Hot reload failed: " + error);
+    state.status = "SCRIPT ERROR";
+    return false;
+  }
+  state.gameplay.time = keptTime;
+  state.gameplay.frame = keptFrames;
+  state.playTime = keptTime;
+  state.playFrames = keptFrames;
+  state.scriptLoaded = true;
+  state.scriptError.clear();
+  state.hotReloadWatching = true;
+  std::error_code code;
+  state.scriptStamp = fs::last_write_time(state.scriptFile, code);
+  state.status = "HOT RELOAD";
+  logLine(state, "Hot reloaded " + state.scriptFile);
+  return true;
+}
+
 void editorTick(EditorState& state, float dt) {
   if (!state.playing || state.paused) return;
+  if (scriptFileChanged(state)) reloadScript(state);
   const float step = std::min(dt, 0.1f);
   state.playTime += step;
   state.playFrames++;
@@ -562,6 +739,143 @@ void editorTick(EditorState& state, float dt) {
       state.status = "SCRIPT ERROR";
     }
   }
+}
+
+namespace {
+
+bool projectToViewport(const EditorState& state, const EditorLayout& layout, const Vec3& world, int& sx, int& sy) {
+  if (layout.viewport.w <= 0 || layout.viewport.h <= 0) return false;
+  const float aspect = static_cast<float>(layout.viewport.w) / static_cast<float>(layout.viewport.h);
+  const Mat4 vp = state.camera.projection(aspect) * state.camera.view();
+  const Vec4 clip = vp * Vec4(world, 1.0f);
+  if (clip.w <= 0.001f) return false;
+  const float ndcX = clip.x / clip.w;
+  const float ndcY = clip.y / clip.w;
+  sx = layout.viewport.x + static_cast<int>((ndcX * 0.5f + 0.5f) * static_cast<float>(layout.viewport.w));
+  sy = layout.viewport.y + static_cast<int>((1.0f - (ndcY * 0.5f + 0.5f)) * static_cast<float>(layout.viewport.h));
+  return true;
+}
+
+float distanceToSegment(int px, int py, int x0, int y0, int x1, int y1) {
+  const float dx = static_cast<float>(x1 - x0);
+  const float dy = static_cast<float>(y1 - y0);
+  const float lengthSquared = dx * dx + dy * dy;
+  float t = 0.0f;
+  if (lengthSquared > 0.0001f) {
+    t = ((static_cast<float>(px - x0) * dx) + (static_cast<float>(py - y0) * dy)) / lengthSquared;
+    t = std::clamp(t, 0.0f, 1.0f);
+  }
+  const float cx = static_cast<float>(x0) + dx * t;
+  const float cy = static_cast<float>(y0) + dy * t;
+  return std::sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
+}
+
+float* axisComponent(Transform& transform, int axis) {
+  return axis == 0 ? &transform.position.x : (axis == 1 ? &transform.position.y : &transform.position.z);
+}
+
+}  // namespace
+
+GizmoScreen gizmoScreen(const EditorState& state, const EditorLayout& layout) {
+  GizmoScreen screen;
+  const Node* node = selectedNode(state);
+  if (!node || !state.showGizmo) return screen;
+  Vec3 world = node->transform.position;
+  int counter = 0;
+  worldPositionOf(state.scene.roots, state.selected, counter, Mat4::identity(), world);
+  if (!projectToViewport(state, layout, world, screen.x, screen.y)) return screen;
+  screen.visible = true;
+
+  const Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+  const float armLength = 0.85f;
+  for (int i = 0; i < 3; i++) {
+    int ex = screen.x;
+    int ey = screen.y;
+    if (projectToViewport(state, layout, world + axes[i] * armLength, ex, ey)) {
+      screen.axisX[i] = ex;
+      screen.axisY[i] = ey;
+    } else {
+      screen.axisX[i] = screen.x;
+      screen.axisY[i] = screen.y;
+    }
+  }
+  return screen;
+}
+
+bool gizmoDragging(const EditorState& state) { return state.dragAxis >= 0; }
+
+bool beginGizmoDrag(EditorState& state, const EditorLayout& layout, int mouseX, int mouseY) {
+  Node* node = selectedNode(state);
+  if (!node || !layout.viewport.contains(mouseX, mouseY)) return false;
+  const GizmoScreen screen = gizmoScreen(state, layout);
+  if (!screen.visible) return false;
+
+  int bestAxis = -1;
+  float bestDistance = 18.0f;
+  for (int axis = 0; axis < 3; axis++) {
+    const float distance = distanceToSegment(mouseX, mouseY, screen.x, screen.y, screen.axisX[axis], screen.axisY[axis]);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestAxis = axis;
+    }
+  }
+  if (bestAxis < 0) return false;
+
+  const float dx = static_cast<float>(screen.axisX[bestAxis] - screen.x);
+  const float dy = static_cast<float>(screen.axisY[bestAxis] - screen.y);
+  const float length = std::sqrt(dx * dx + dy * dy);
+  if (length < 4.0f) return false;
+
+  pushUndo(state, "transform");
+  state.dragAxis = bestAxis;
+  state.dragStartX = mouseX;
+  state.dragStartY = mouseY;
+  state.dragScreenDirX = dx / length;
+  state.dragScreenDirY = dy / length;
+  state.dragPixelsPerUnit = length / 0.85f;
+  if (state.tool == EditorTool::Rotate) {
+    state.dragStartAngle = degreesOf(eulerFromQuat(node->transform.rotation).y);
+  } else if (state.tool == EditorTool::Scale) {
+    state.dragStartValue = *axisComponent(node->transform, bestAxis);
+  } else {
+    state.dragStartValue = *axisComponent(node->transform, bestAxis);
+  }
+  state.status = "DRAGGING";
+  return true;
+}
+
+bool updateGizmoDrag(EditorState& state, const EditorLayout& layout, int mouseX, int mouseY) {
+  (void)layout;
+  if (state.dragAxis < 0) return false;
+  Node* node = selectedNode(state);
+  if (!node) return false;
+
+  const float along = static_cast<float>(mouseX - state.dragStartX) * state.dragScreenDirX +
+                      static_cast<float>(mouseY - state.dragStartY) * state.dragScreenDirY;
+  if (state.tool == EditorTool::Rotate) {
+    Vec3 euler = eulerFromQuat(node->transform.rotation);
+    euler.y = radians(state.dragStartAngle + along * 0.6f);
+    node->transform.rotation = Quat::euler(euler.x, euler.y, euler.z);
+  } else if (state.tool == EditorTool::Scale) {
+    const float factor = 1.0f + along / std::max(40.0f, state.dragPixelsPerUnit);
+    const float value = std::max(0.05f, state.dragStartValue * factor);
+    node->transform.scale = Vec3{value, value, value};
+  } else {
+    float* component = axisComponent(node->transform, state.dragAxis);
+    *component = state.dragStartValue + along / std::max(6.0f, state.dragPixelsPerUnit);
+  }
+  state.dirty = true;
+  return true;
+}
+
+bool endGizmoDrag(EditorState& state) {
+  if (state.dragAxis < 0) return false;
+  state.dragAxis = -1;
+  state.status = "TRANSFORMED";
+  logLine(state, "Transformed " + std::string(state.tool == EditorTool::Rotate   ? "rotation"
+                                              : state.tool == EditorTool::Scale ? "scale"
+                                                                                : "position"));
+  return true;
 }
 
 void renderViewport(EditorState& state, Image& out, int width, int height, const RenderOptions& options) {
@@ -739,6 +1053,8 @@ EditorLayout editorLayout(int width, int height, int rowCount, int consoleLines)
   layout.pauseButton = {width / 2, 34, 74, 28};
   layout.stopButton = {width / 2 + 78, 34, 58, 28};
   layout.resetButton = {width - 190, 34, 118, 28};
+  layout.undoButton = {width - 334, 34, 60, 28};
+  layout.redoButton = {width - 270, 34, 60, 28};
   (void)buttonSize;
 
   const int statusHeight = 24;
@@ -800,6 +1116,9 @@ EditorHit editorHitTest(const EditorLayout& layout, const EditorState& state, in
   if (layout.pauseButton.contains(x, y)) return {EditorHitKind::Pause};
   if (layout.stopButton.contains(x, y)) return {EditorHitKind::Stop};
   if (layout.resetButton.contains(x, y)) return {EditorHitKind::Reset};
+  if (layout.undoButton.contains(x, y)) return {EditorHitKind::Undo};
+  if (layout.redoButton.contains(x, y)) return {EditorHitKind::Redo};
+  if (layout.nameField.contains(x, y)) return {EditorHitKind::NameField};
   for (int i = 0; i < 4; i++) {
     if (layout.toolButtons[i].contains(x, y)) {
       return {static_cast<EditorHitKind>(static_cast<int>(EditorHitKind::ToolSelect) + i), 0};
@@ -855,6 +1174,15 @@ bool editorClick(EditorState& state, int x, int y, bool doubleClick) {
     case EditorHitKind::Reset:
       resetCamera(state);
       state.status = "CAMERA RESET";
+      return true;
+    case EditorHitKind::Undo:
+      undoEdit(state);
+      return true;
+    case EditorHitKind::Redo:
+      redoEdit(state);
+      return true;
+    case EditorHitKind::NameField:
+      beginRename(state);
       return true;
     case EditorHitKind::ToolSelect:
     case EditorHitKind::ToolMove:
@@ -941,6 +1269,10 @@ void drawEditor(Canvas& canvas, const EditorState& state, const Image* viewportI
   p.text(layout.stopButton.x + 14, layout.stopButton.y + 10, "STOP", kDim);
   p.panel(layout.resetButton, kPanelAlt, 4);
   p.text(layout.resetButton.x + 14, layout.resetButton.y + 10, "RESET CAMERA", kDim);
+  p.panel(layout.undoButton, canUndo(state) ? kPanelAlt : rgb(34, 38, 46), 4);
+  p.text(layout.undoButton.x + 14, layout.undoButton.y + 10, "UNDO", canUndo(state) ? kText : kFaint);
+  p.panel(layout.redoButton, canRedo(state) ? kPanelAlt : rgb(34, 38, 46), 4);
+  p.text(layout.redoButton.x + 14, layout.redoButton.y + 10, "REDO", canRedo(state) ? kText : kFaint);
 
   const std::string playTime = "T " + formatFloat(static_cast<float>(state.playTime)) + "s";
   p.text(W - 14 - p.textWidth(playTime), 50, playTime, state.playing ? kPlayGreen : kFaint);
@@ -989,9 +1321,12 @@ void drawEditor(Canvas& canvas, const EditorState& state, const Image* viewportI
                   kLine);
 
   const Node* node = selectedNode(state);
-  p.panel(layout.nameField, kBase, 4);
-  p.border(layout.nameField, kLine, 4);
-  p.text(layout.nameField.x + 10, layout.nameField.y + 10, node ? node->name : "NO SELECTION", kText);
+  p.panel(layout.nameField, state.renaming ? rgb(46, 62, 80) : kBase, 4);
+  p.border(layout.nameField, state.renaming ? kAccent : kLine, 4);
+  const std::string shownName = state.renaming ? state.renameBuffer + "_" : (node ? node->name : "NO SELECTION");
+  p.text(layout.nameField.x + 10, layout.nameField.y + 9, shownName, kText);
+  const std::string typeLabel = nodeTypeLabel(state);
+  p.text(layout.inspectorDock.x + 14, layout.nameField.y + 32, typeLabel, kAccent);
 
   const char* groupLabels[3] = {"TRANSFORM · POSITION", "TRANSFORM · ROTATION", "TRANSFORM · SCALE"};
   const char* axisLabels[3] = {"X", "Y", "Z"};
@@ -1077,26 +1412,22 @@ void drawEditor(Canvas& canvas, const EditorState& state, const Image* viewportI
   const std::string hint = "DRAG: ORBIT   WHEEL: ZOOM   F: FOCUS   SPACE: PLAY";
   p.text(vp.x + 12, vp.y + vp.h - 20, hint, rgb(120, 132, 150), 1, 0.85f);
 
-  // gizmo at the selected node's world position
+  // gizmo at the selected node's world position (Godot-style X/Y/Z handles)
   if (node && state.showGizmo && viewportImage && viewportImage->width > 0) {
-    const float aspect = static_cast<float>(viewportImage->width) / static_cast<float>(viewportImage->height);
-    const Mat4 vpMatrix = state.camera.projection(aspect) * state.camera.view();
-    Vec3 world = node->transform.position;
-    int counter = 0;
-    worldPositionOf(state.scene.roots, state.selected, counter, Mat4::identity(), world);
-    const Vec4 clip = vpMatrix * Vec4(world, 1.0f);
-    if (clip.w > 0.001f) {
-      const float ndcX = clip.x / clip.w;
-      const float ndcY = clip.y / clip.w;
-      const int sx = vp.x + static_cast<int>((ndcX * 0.5f + 0.5f) * static_cast<float>(vp.w));
-      const int sy = vp.y + static_cast<int>((1.0f - (ndcY * 0.5f + 0.5f)) * static_cast<float>(vp.h));
-      if (vp.contains(sx, sy)) {
-        const int arm = 34;
-        canvas.drawLine(p.s(sx), p.s(sy), p.s(sx + arm), p.s(sy), kAxisX, 1.0f, std::max(1, p.s(1)));
-        canvas.drawLine(p.s(sx), p.s(sy), p.s(sx), p.s(sy - arm), kAxisY, 1.0f, std::max(1, p.s(1)));
-        canvas.drawLine(p.s(sx), p.s(sy), p.s(sx - arm + 8), p.s(sy + arm - 10), kAxisZ, 1.0f, std::max(1, p.s(1)));
-        canvas.strokeRoundedRect(p.r(sx - 5, sy - 5, 10, 10), p.s(2), kText, std::max(1, p.s(1)));
+    const GizmoScreen screen = gizmoScreen(state, layout);
+    if (screen.visible && vp.contains(screen.x, screen.y)) {
+      const UiColor axisColors[3] = {kAxisX, kAxisY, kAxisZ};
+      const char* axisNames[3] = {"X", "Y", "Z"};
+      for (int axis = 0; axis < 3; axis++) {
+        const bool active = state.dragAxis == axis;
+        const int ex = screen.axisX[axis];
+        const int ey = screen.axisY[axis];
+        const int thickness = std::max(1, p.s(active ? 2 : 1));
+        canvas.drawLine(p.s(screen.x), p.s(screen.y), p.s(ex), p.s(ey), axisColors[axis], 1.0f, thickness);
+        canvas.fillRect(p.r(ex - 3, ey - 3, 6, 6), axisColors[axis]);
+        p.text(ex + 5, ey - 3, axisNames[axis], axisColors[axis]);
       }
+      canvas.strokeRoundedRect(p.r(screen.x - 4, screen.y - 4, 8, 8), p.s(2), kText, std::max(1, p.s(1)));
     }
   }
 
@@ -1150,7 +1481,7 @@ void drawEditor(Canvas& canvas, const EditorState& state, const Image* viewportI
                            " NODES   ·   " + (state.dirty ? "UNSAVED CHANGES" : "SAVED");
   p.text(14, layout.statusBar.y + 8, left, state.dirty ? kAmber : kDim);
   const std::string fps = "CPU " + formatFloat(static_cast<float>(state.frameMs), 1) + " MS";
-  const std::string right = fps + "   ·   AstraForge 1.5.0 — EDITOR   ·   " +
+  const std::string right = fps + "   ·   AstraForge " + kEditorVersion + " — EDITOR   ·   " +
                             (state.playing ? (state.paused ? "PAUSED" : "PLAYING") : "EDIT MODE");
   p.text(W - 14 - p.textWidth(right), layout.statusBar.y + 8, right, kFaint);
 }

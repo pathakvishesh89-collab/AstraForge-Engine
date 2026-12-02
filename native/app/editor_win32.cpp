@@ -42,6 +42,7 @@ struct App {
   void* dibBits = nullptr;
   bool sceneDirty = true;
   bool dragging = false;
+  bool gizmoDrag = false;
   POINT lastMouse{0, 0};
   std::chrono::steady_clock::time_point lastTick = std::chrono::steady_clock::now();
   int renderedViewports = 0;
@@ -110,13 +111,23 @@ struct App {
     logLine(state, "Saved screenshot to astraforge-editor.png");
   }
 
+  EditorLayout layout() const {
+    return editorLayout(kLogicalWidth, kLogicalHeight, static_cast<int>(flattenScene(state.scene).size()));
+  }
+
   void handleClick(HWND window, int x, int y) {
+    const EditorLayout current = layout();
+    if (current.viewport.contains(x, y) && beginGizmoDrag(state, current, x, y)) {
+      gizmoDrag = true;
+      SetCapture(window);
+      sceneDirty = true;
+      return;
+    }
     if (editorClick(state, x, y)) {
       sceneDirty = true;
       return;
     }
-    const EditorLayout layout = editorLayout(kLogicalWidth, kLogicalHeight, static_cast<int>(flattenScene(state.scene).size()));
-    if (layout.viewport.contains(x, y)) {
+    if (current.viewport.contains(x, y)) {
       dragging = true;
       lastMouse = {x, y};
       SetCapture(window);
@@ -124,11 +135,26 @@ struct App {
   }
 
   void handleDrag(int x, int y) {
+    if (gizmoDrag) {
+      updateGizmoDrag(state, layout(), x, y);
+      sceneDirty = true;
+      return;
+    }
     if (!dragging) return;
     state.yaw += static_cast<float>(x - lastMouse.x) * 0.35f;
     state.pitch = clampf(state.pitch + static_cast<float>(y - lastMouse.y) * 0.3f, -5.0f, 85.0f);
     lastMouse = {x, y};
     sceneDirty = true;
+  }
+
+  void releaseDrag() {
+    if (gizmoDrag) {
+      endGizmoDrag(state);
+      gizmoDrag = false;
+    }
+    if (dragging) {
+      dragging = false;
+    }
   }
 
   void tick() {
@@ -203,9 +229,10 @@ LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       return 0;
     }
     case WM_LBUTTONUP:
-      if (g_app && g_app->dragging) {
-        g_app->dragging = false;
+      if (g_app && (g_app->dragging || g_app->gizmoDrag)) {
+        g_app->releaseDrag();
         ReleaseCapture();
+        InvalidateRect(window, nullptr, FALSE);
       }
       return 0;
     case WM_LBUTTONDBLCLK: {
@@ -222,7 +249,7 @@ LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       int x = 0;
       int y = 0;
       toLogical(window, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), x, y);
-      if (g_app->dragging) {
+      if (g_app->dragging || g_app->gizmoDrag) {
         g_app->handleDrag(x, y);
         InvalidateRect(window, nullptr, FALSE);
       }
@@ -236,13 +263,60 @@ LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       InvalidateRect(window, nullptr, FALSE);
       return 0;
     }
+    case WM_CHAR: {
+      if (!g_app) return 0;
+      if (g_app->state.renaming) {
+        const char c = static_cast<char>(wParam);
+        if (c >= 32 && c < 127) typeRename(g_app->state, c);
+        InvalidateRect(window, nullptr, FALSE);
+      }
+      return 0;
+    }
     case WM_KEYDOWN: {
       if (!g_app) return 0;
       EditorState& state = g_app->state;
       const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
+      const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
       bool redraw = true;
+      if (state.renaming) {
+        if (wParam == VK_RETURN) {
+          if (commitRename(state)) {
+            std::string saveError;
+            if (saveScene(state, &saveError)) logLine(state, "Saved " + state.sceneFile);
+          }
+        } else if (wParam == VK_ESCAPE) {
+          cancelRename(state);
+        } else if (wParam == VK_BACK) {
+          backspaceRename(state);
+        } else {
+          redraw = false;
+        }
+        if (redraw) InvalidateRect(window, nullptr, FALSE);
+        return 0;
+      }
       switch (wParam) {
         case VK_ESCAPE: DestroyWindow(window); return 0;
+        case VK_F2: beginRename(state); break;
+        case 'Z':
+          if (ctrl) {
+            if (shift) {
+              redoEdit(state);
+            } else {
+              undoEdit(state);
+            }
+            g_app->sceneDirty = true;
+          } else {
+            redraw = false;
+          }
+          break;
+        case 'Y':
+          if (ctrl) {
+            redoEdit(state);
+            g_app->sceneDirty = true;
+          } else {
+            redraw = false;
+          }
+          break;
         case VK_SPACE:
           if (state.playing) {
             pauseScene(state);
