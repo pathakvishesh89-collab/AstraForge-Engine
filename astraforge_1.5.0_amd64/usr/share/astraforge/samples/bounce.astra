@@ -1,0 +1,17 @@
+// AstraForge sample — a scripted bounce driven by the physics-style maths builtins.
+
+let y = 6;
+let velocity = 0;
+let hits = 0;
+
+fn update(dt) {
+  velocity = velocity - 9.81 * dt;
+  y = y + velocity * dt;
+  if (y < 1.05) {
+    y = 1.05;
+    velocity = -velocity * 0.62;
+    hits = hits + 1;
+    print("bounce " + hits);
+  }
+  set_position("Hero Sphere", 0, y, 0);
+}

@@ -1,0 +1,11 @@
+Package: astraforge
+Version: 1.5.0
+Section: graphics
+Priority: optional
+Architecture: amd64
+Maintainer: AstraForge <astraforge@example.com>
+Installed-Size: 1340
+Description: AstraForge Engine — native C++20 game engine, editor and AstraScript runtime
+ A from-scratch 3D game engine: software rasteriser plus Direct3D 11 on Windows, glTF/OBJ
+ import, rigid-body physics, AstraScript gameplay language and an editor with scene tree,
+ inspector, viewport and console. This package installs the command-line engine.

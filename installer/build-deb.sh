@@ -2,6 +2,7 @@
 # Builds a Debian package for the Linux build. Usage: build-deb.sh <version> <bin-dir> <out-dir>
 set -euo pipefail
 version="${1:?version}"
+version="${version#v}"  # Debian versions must start with a digit
 bindir="${2:?bin dir}"
 outdir="${3:?out dir}"
 root="astraforge_${version}_amd64"
