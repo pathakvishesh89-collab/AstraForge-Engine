@@ -1,0 +1,320 @@
+ASTRAFORGE ENGINE COMMERCIAL LICENSE
+Version 1.0 — 2 December 2026
+
+Copyright (c) 2026 AstraForge. All rights reserved.
+
+This license governs the AstraForge Engine source code, editor, runtime
+libraries, shaders, sample content, documentation and binary builds
+distributed by the copyright holder (collectively, the "Software").
+
+This is a custom source-available commercial license. It is not an
+OSI-approved Open Source license unless separately approved by the
+Open Source Initiative.
+
+1. DEFINITIONS
+
+1.1 "Engine" means the Software and official releases distributed by
+    AstraForge.
+
+1.2 "Product" means a game, application, interactive experience,
+    simulation, visualization or other end-user product created using
+    or incorporating the Engine.
+
+1.3 "Gross Revenue" means amounts actually received or receivable from
+    the commercial distribution, sale, licensing, subscription,
+    advertising, in-app purchases, downloadable content, virtual goods,
+    crowdfunding allocated to a Product, or other monetization of a
+    Product, before ordinary business expenses, but excluding refunds,
+    chargebacks, sales taxes, VAT/GST and similar transaction taxes
+    actually paid or withheld.
+
+1.4 "Lifetime Gross Revenue" means cumulative Gross Revenue of a Product
+    during the period in which that Product is commercially distributed.
+
+1.5 "AstraForge Services" means optional services operated or offered by
+    AstraForge, including cloud builds, hosting, multiplayer
+    infrastructure, analytics, storage, collaboration services and
+    marketplace services.
+
+1.6 "Commercial Product" means a Product distributed or monetized
+    primarily for commercial purposes.
+
+2. GRANT OF RIGHTS
+
+Subject to this license, AstraForge grants you a worldwide,
+non-exclusive license to:
+
+a) use, copy, modify and compile the Software;
+
+b) use the Software to create Products;
+
+c) commercially distribute Products created with the Software;
+
+d) modify the Engine for use in your own Products; and
+
+e) distribute the Engine as part of a Product when the Product is not
+   primarily a redistribution of the Engine.
+
+No upfront Engine license fee is required for ordinary use under this
+license.
+
+3. COMMUNITY, PERSONAL AND EDUCATIONAL USE
+
+You may use the Engine without royalty for:
+
+a) personal projects;
+b) learning and educational projects;
+c) non-commercial projects;
+d) open-source projects that do not themselves commercialize the Engine;
+e) prototypes and development builds; and
+f) Commercial Products that remain below the Royalty Threshold in
+   Section 4.
+
+4. COMMERCIAL ROYALTY
+
+4.1 A Commercial Product owes no Engine royalty until its Lifetime Gross
+    Revenue exceeds USD $1,000,000.
+
+4.2 Once a Commercial Product exceeds USD $1,000,000 in Lifetime Gross
+    Revenue, a royalty of 2.5% applies only to Gross Revenue attributable
+    to the portion above USD $1,000,000.
+
+4.3 Example: if a Product reaches USD $2,000,000 in Lifetime Gross
+    Revenue, the royalty base is USD $1,000,000 and the royalty is
+    USD $25,000.
+
+4.4 The USD $1,000,000 threshold is calculated separately for each
+    Product unless AstraForge and the licensee agree otherwise in a
+    separate written agreement.
+
+4.5 Royalty reports and payments are due quarterly, within thirty (30)
+    days after the end of each calendar quarter in which the Product's
+    royalty obligation applies, unless a separate written agreement
+    specifies another schedule.
+
+4.6 Payments must be made in a currency and through a payment method
+    reasonably specified by AstraForge. The licensee is responsible for
+    applicable taxes, bank charges and withholding obligations, except
+    taxes imposed directly on AstraForge's net income.
+
+4.7 A licensee must not intentionally divide, transfer, rename or
+    restructure a Product for the primary purpose of avoiding the
+    Royalty Threshold.
+
+5. REVENUE CALCULATION
+
+5.1 Revenue from a Product includes, where applicable, sales, subscriptions,
+    downloadable content, expansions, in-app purchases, advertising,
+    sponsorships, virtual goods and other monetization directly
+    attributable to the Product.
+
+5.2 Refunds and chargebacks are deducted when actually granted or incurred.
+
+5.3 Platform commissions and ordinary business expenses are not deducted
+    from Gross Revenue unless AstraForge expressly agrees otherwise in
+    writing.
+
+5.4 Taxes such as VAT, GST and sales tax actually collected on behalf of
+    a government authority are excluded from Gross Revenue.
+
+5.5 If a Product is acquired, transferred, merged, or otherwise sold,
+    revenue attributable to the Product remains subject to this license
+    unless the parties enter into a separate written agreement.
+
+6. REPORTING AND RECORDS
+
+6.1 When royalty obligations apply, the licensee must maintain reasonable
+    records sufficient to verify Product revenue for at least four (4)
+    years after the applicable reporting period.
+
+6.2 AstraForge may request reasonable documentation relating to royalty
+    calculations with reasonable advance notice and subject to reasonable
+    confidentiality obligations.
+
+6.3 If an audit identifies an underpayment of more than five percent (5%)
+    for the audited period, the licensee must reimburse reasonable,
+    documented audit costs in addition to the unpaid royalty.
+
+7. ENTERPRISE AND CUSTOM LICENSING
+
+7.1 Businesses may use the Engine commercially under this license subject
+    to Section 4.
+
+7.2 AstraForge may offer separate Enterprise licenses for organizations
+    requiring custom terms, private builds, source-code arrangements,
+    dedicated support, service-level commitments, indemnification or
+    other negotiated rights.
+
+7.3 A separate written Enterprise agreement may replace or supplement
+    this license for the rights expressly covered by that agreement.
+
+8. ASTRAFORGE SERVICES
+
+8.1 Use of the Engine does not grant free or unlimited access to
+    AstraForge Services.
+
+8.2 AstraForge Services may have separate pricing, usage limits, terms
+    of service and service-specific licenses.
+
+8.3 You are not required to use AstraForge Services to use the Engine.
+
+9. MARKETPLACE
+
+9.1 AstraForge may operate an official marketplace for assets, plugins,
+    templates, tools and other content.
+
+9.2 Marketplace transactions may be subject to separate marketplace
+    terms and a platform fee published by AstraForge.
+
+9.3 Third-party marketplace content remains subject to its applicable
+    license.
+
+10. THIRD-PARTY COMPONENTS
+
+The Engine may include or depend on third-party libraries, SDKs, fonts,
+codecs, assets or other components. Such components remain subject to
+their respective licenses. Nothing in this license removes or overrides
+rights granted by those licenses.
+
+11. ATTRIBUTION
+
+Commercial Products must include a reasonable credit such as:
+
+    "Powered by AstraForge Engine"
+
+The credit may appear in the Product's credits, About screen,
+documentation, website or another reasonable location.
+
+12. ENGINE REDISTRIBUTION
+
+12.1 You may not sell, sublicense, rent, lease or redistribute the Engine
+     itself as a standalone commercial engine, editor, SDK, framework,
+     development kit or competing engine product under this license.
+
+12.2 You may distribute modified versions of the Engine as part of your
+     own Product when the Product is not primarily a redistribution of
+     the Engine.
+
+12.3 Selling access to the Engine itself, or offering a modified Engine
+     as a competing development platform, requires a separate written
+     license from AstraForge.
+
+13. MODIFICATIONS AND FORKS
+
+You may modify and fork the source code provided that:
+
+a) this license and applicable copyright notices are retained;
+
+b) the distribution does not falsely represent itself as an official
+   AstraForge release; and
+
+c) AstraForge trademarks are not used in a way that implies official
+   status or endorsement.
+
+14. TRADEMARKS AND BRANDING
+
+The "AstraForge" name, AstraForge logos and other AstraForge trademarks
+(the "Marks") remain the property of their respective owners.
+
+This license does not grant permission to:
+
+a) use AstraForge as the name of a competing engine;
+b) register confusingly similar trademarks or domain names;
+c) imply that AstraForge officially endorses, publishes or sponsors
+   your Product; or
+d) remove or replace required AstraForge notices.
+
+You may truthfully state that your Product was made using AstraForge
+Engine.
+
+15. CONTRIBUTIONS
+
+Unless a separate contribution agreement applies, any contribution
+intentionally submitted to AstraForge for inclusion in the official
+Engine is licensed to AstraForge under terms permitting AstraForge to
+use, reproduce, modify, relicense and distribute the contribution.
+
+Contributors retain ownership of their original contributions unless
+they expressly transfer that ownership in a separate written agreement.
+
+16. NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT.
+
+YOU BEAR THE ENTIRE RISK OF USING THE SOFTWARE AND OF PRODUCTS CREATED
+WITH IT.
+
+17. LIMITATION OF LIABILITY
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, ASTRAFORGE AND ITS
+CONTRIBUTORS SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL,
+CONSEQUENTIAL OR EXEMPLARY DAMAGES, OR FOR LOST PROFITS, LOST DATA OR
+BUSINESS INTERRUPTION, ARISING FROM OR RELATED TO THE SOFTWARE OR ITS USE.
+
+18. TERMINATION
+
+18.1 This license terminates automatically upon a material breach that
+     is not cured within thirty (30) days after written notice, where
+     such cure is reasonably possible.
+
+18.2 Upon termination, the affected licensee must stop making new
+     distributions of the Engine except as permitted below.
+
+18.3 End users who have already lawfully received a Product may continue
+     to use that Product. Termination does not retroactively invalidate
+     rights already granted to those end users.
+
+18.4 Accrued royalty, payment, confidentiality, audit, trademark and
+     liability obligations survive termination to the extent applicable.
+
+19. ASSIGNMENT AND CHANGE OF CONTROL
+
+19.1 You may not assign this license itself to another party without
+     AstraForge's prior written consent, except as part of a merger,
+     acquisition or sale of substantially all assets where the successor
+     agrees in writing to remain bound by this license.
+
+19.2 A change in ownership of a Product does not eliminate accrued or
+     future royalty obligations applicable to that Product.
+
+20. SEVERABILITY
+
+If any provision of this license is held invalid or unenforceable, that
+provision will be enforced to the maximum extent permitted by law and
+the remaining provisions will remain in effect.
+
+21. NO WAIVER
+
+A failure by AstraForge to enforce any provision of this license does
+not constitute a waiver of its right to enforce that provision later.
+
+22. FUTURE LICENSE VERSIONS
+
+Each major Engine release may identify the license version applicable to
+that release.
+
+A newer license does not automatically change the terms under which a
+previously licensed Engine version was granted, unless the licensee
+expressly accepts the newer terms.
+
+23. GOVERNING LAW AND JURISDICTION
+
+This license is governed by the laws of India, without regard to its
+conflict-of-law rules.
+
+Any dispute arising from this license shall be subject to the courts
+having appropriate jurisdiction in India, unless a separate written
+agreement specifies otherwise.
+
+24. ENTIRE AGREEMENT
+
+This license constitutes the default license for the Software unless a
+separate written agreement is entered into with AstraForge.
+
+If a separate written agreement conflicts with this license, the separate
+agreement controls only to the extent of the conflict.
+
+SPDX-License-Identifier: LicenseRef-AstraForge-Commercial-1.0
+Project: https://github.com/pathakvishesh89-collab/AstraForge-Engine
