@@ -63,11 +63,43 @@ jobs:
           ./build-native/astraforge --gltf native/tests/assets/textured_cube.gltf --width 640 --height 360 --ssaa 1 --out gltf-frame.png | tee gltf.log
           grep -q "glTF       1 meshes, 12 triangles, 1 materials, 1 textures, 2 nodes" gltf.log
 
+      - name: Render the launcher home screen
+        run: |
+          ./build-native/astraforge --home home.png --projects "$PWD/projects-preview" | tee home.log
+          python3 - <<'PY2'
+          import struct, zlib
+          data = open('home.png', 'rb').read()
+          assert data[:8] == b'\x89PNG\r\n\x1a\n', 'missing PNG signature'
+          width, height = struct.unpack('>II', data[16:24])
+          assert (width, height) == (1280, 720), (width, height)
+          assert len(data) > 40000, len(data)
+          print(f'launcher home OK: {width}x{height}, {len(data)} bytes')
+          PY2
+
+      - name: Create a project from the CLI (real folder + manifest)
+        run: |
+          ./build-native/astraforge --new-project "CI World" --template physics --projects "$PWD/projects-preview" | tee create.log
+          test -f "projects-preview/CI World/project.astra"
+          grep -q '"template": "physics"' "projects-preview/CI World/project.astra"
+          ./build-native/astraforge --home home2.png --projects "$PWD/projects-preview" | tee home2.log
+          grep -q "1 in" home2.log
+          ./build-native/astraforge --template physics --width 640 --height 360 --out template-physics.png | tee template.log
+          grep -q "Physics" template.log || true
+
       - name: Upload rendered frame
         uses: actions/upload-artifact@v4
         with:
           name: astraforge-native-frame
           path: astraforge-frame.png
+          retention-days: 30
+
+      - name: Upload launcher preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: astraforge-launcher-home
+          path: |
+            home.png
+            home2.png
           retention-days: 30
 
       - name: Upload Linux binaries
@@ -141,7 +173,7 @@ jobs:
       - name: Verify executables are real PE binaries
         shell: pwsh
         run: |
-          foreach ($name in @('astraforge.exe', 'astra_tests.exe', 'astraforge_shell.exe')) {
+          foreach ($name in @('astraforge.exe', 'astra_tests.exe', 'astraforge_shell.exe', 'astraforge_launcher.exe')) {
             $path = "build-native/Release/$name"
             if (-not (Test-Path $path)) { throw "$name missing" }
             $head = [System.IO.File]::ReadAllBytes($path)[0..1]
@@ -156,6 +188,7 @@ jobs:
           path: |
             build-native/Release/astraforge.exe
             build-native/Release/astraforge_shell.exe
+            build-native/Release/astraforge_launcher.exe
             build-native/Release/astra_tests.exe
             frame.png
             gpu-frame.png

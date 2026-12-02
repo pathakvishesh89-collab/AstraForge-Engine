@@ -10,10 +10,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
 #include "astra/gltf.hpp"
+#include "astra/emblem.hpp"
+#include "astra/launcher.hpp"
 #include "astra/gpu.hpp"
 #include "astra/physics.hpp"
 #include "astra/image.hpp"
@@ -43,6 +46,10 @@ struct Options {
   bool gpu = false;
   bool gpuFallback = false;
   float simulate = 0.0f;
+  std::string home;
+  std::string newProject;
+  std::string projectsDir;
+  std::string templateId;
 };
 
 void usage() {
@@ -62,6 +69,10 @@ void usage() {
             << "  --gpu                 render with Direct3D 11 (fails if no device is available)\n"
             << "  --gpu-fallback        allow the CPU rasteriser when --gpu is unavailable\n"
             << "  --drop <seconds>      simulate rigid bodies falling onto the deck, then render\n"
+            << "  --template <id>       scene template: empty | scene-3d | physics\n"
+            << "  --home <file.png>     render the launcher home screen instead of a 3D frame\n"
+            << "  --new-project <name>  create a project folder from --template, then exit\n"
+            << "  --projects <dir>      projects folder (default ~/AstraForge Projects)\n"
             << "  --wireframe           draw triangle edges\n"
             << "  --no-shadows          disable the shadow map\n"
             << "  --info                print engine/capability information and exit\n";
@@ -92,6 +103,10 @@ bool parseArgs(int argc, char** argv, Options& options) {
     else if (arg == "--gpu") options.gpu = true;
     else if (arg == "--gpu-fallback") options.gpuFallback = true;
     else if (arg == "--drop") options.simulate = static_cast<float>(std::atof(next("--drop").c_str()));
+    else if (arg == "--template") options.templateId = next("--template");
+    else if (arg == "--home") options.home = next("--home");
+    else if (arg == "--new-project") options.newProject = next("--new-project");
+    else if (arg == "--projects") options.projectsDir = next("--projects");
     else if (arg == "--wireframe") options.wireframe = true;
     else if (arg == "--no-shadows") options.shadows = false;
     else if (arg == "--info") options.info = true;
@@ -110,6 +125,17 @@ bool parseArgs(int argc, char** argv, Options& options) {
 // The demo level: a checkerboard deck, a metal sphere, a gold torus, an emissive
 // cylinder and a row of instanced cubes — enough to exercise shadows, metals,
 // emissive surfaces and the sky/fog stack.
+Scene buildEmptyScene() {
+  Scene scene;
+  scene.name = "Empty";
+  scene.addMaterial(Material{"Deck", Vec3{0.17f, 0.19f, 0.23f}, 0.0f, 0.7f, {}, 0.0f, 1.0f, 0.5f});
+  Node& ground = scene.addRoot("Deck");
+  ground.mesh = scene.addMesh(makePlane(400.0f, 400.0f, 60));
+  ground.material = 0;
+  scene.fog.density = 0.006f;
+  return scene;
+}
+
 Scene buildForgeScene() {
   Scene scene;
   scene.name = "Astra Forge";
@@ -309,9 +335,47 @@ int main(int argc, char** argv) {
     return 0;
   }
 
+  if (!options.newProject.empty()) {
+    LauncherState state = makeLauncherState(options.projectsDir);
+    const std::string templateId = options.templateId.empty() ? "scene-3d" : options.templateId;
+    std::string error;
+    if (!createProject(state, options.newProject, templateId, &error)) {
+      std::fprintf(stderr, "could not create project: %s\n", error.c_str());
+      return 6;
+    }
+    std::printf("created %s\n", (std::filesystem::path(state.projectsRoot) / options.newProject).string().c_str());
+    std::printf("  template   %s\n  projects   %s\n", templateId.c_str(), state.projectsRoot.c_str());
+    return 0;
+  }
+
+  if (!options.home.empty()) {
+    LauncherState state = makeLauncherState(options.projectsDir);
+    state.status = state.projects.empty() ? "READY - NAME A PROJECT AND PRESS ENTER" : "READY";
+    Canvas canvas(1280 * 2, 720 * 2);
+    drawLauncher(canvas, state, &loadEmblemImage());
+    if (!canvas.writePng(options.home, 2)) {
+      std::cerr << "could not write " << options.home << "\n";
+      return 4;
+    }
+    std::printf("AstraForge launcher home\n  frame     1280x720 -> %s\n  projects  %zu in %s\n",
+                options.home.c_str(), state.projects.size(), state.projectsRoot.c_str());
+    return 0;
+  }
+
   Scene scene = !options.gltf.empty() ? buildGltfScene(options.gltf)
                 : !options.obj.empty() ? buildObjScene(options.obj)
                                        : buildForgeScene();
+  if (!options.templateId.empty() && options.templateId != "scene-3d") {
+    if (options.templateId == "empty") {
+      scene = buildEmptyScene();
+    } else if (options.templateId == "physics") {
+      scene = buildForgeScene();
+      addDropDemo(scene, 4.0f);
+    } else {
+      std::fprintf(stderr, "unknown template: %s\n", options.templateId.c_str());
+      return 2;
+    }
+  }
   if (options.simulate > 0.0f) addDropDemo(scene, options.simulate);
   if (!options.texture.empty()) {
     std::string error;

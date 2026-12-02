@@ -3,11 +3,14 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <filesystem>
 #include <vector>
 
 #include "astra/gltf.hpp"
 #include "astra/image.hpp"
 #include "astra/json.hpp"
+#include "astra/launcher.hpp"
+#include "astra/ui.hpp"
 #include "astra/physics.hpp"
 #include "astra/render.hpp"
 #include "astra/scene.hpp"
@@ -538,6 +541,78 @@ void testPhysics() {
   CHECK(std::fabs(stack.bodies[1].position.y - stack.bodies[0].position.y) > 0.9f);
 }
 
+void testLauncher() {
+  std::printf("launcher\n");
+  const std::string root = (std::filesystem::temp_directory_path() / "astraforge-launcher-test").string();
+  std::filesystem::remove_all(root);
+
+  LauncherState state = makeLauncherState(root);
+  CHECK(state.templates.size() == 3);
+  CHECK(state.templates[0].id == "empty");
+  CHECK(state.templates[1].id == "scene-3d");
+  CHECK(state.templates[2].id == "physics");
+  CHECK(state.projects.empty());
+  CHECK(state.selectedTemplate == 1);
+
+  std::string error;
+  CHECK(createProject(state, "Test World", "physics", &error));
+  CHECK(std::filesystem::exists(std::filesystem::path(root) / "Test World" / "project.astra"));
+  refreshProjects(state);
+  CHECK(state.projects.size() == 1);
+  if (!state.projects.empty()) {
+    CHECK(state.projects[0].name == "Test World");
+    CHECK(state.projects[0].templateId == "physics");
+    CHECK(!state.projects[0].modified.empty());
+  }
+
+  // Duplicates and unsafe names are rejected with a message.
+  CHECK(!createProject(state, "Test World", "empty", &error));
+  CHECK(!error.empty());
+  CHECK(!createProject(state, "bad/name", "empty", &error));
+  CHECK(!createProject(state, "", "empty", &error));
+  CHECK(state.projects.size() == 1);
+
+  // Manifests round-trip through the JSON parser.
+  ProjectEntry entry;
+  CHECK(readProjectManifest((std::filesystem::path(root) / "Test World" / "project.astra").string(), entry, &error));
+  CHECK(entry.name == "Test World");
+  CHECK(entry.templateId == "physics");
+
+  // Layout + hit testing: the cards, the create button and no false positives.
+  const LauncherLayout layout = launcherLayout(1280, 720);
+  CHECK(launcherHitTest(layout, layout.templates[1].x + 4, layout.templates[1].y + 4) == LauncherHit::Template1);
+  CHECK(launcherHitTest(layout, layout.templates[2].x + 4, layout.templates[2].y + 4) == LauncherHit::Template2);
+  CHECK(launcherHitTest(layout, layout.createButton.x + 4, layout.createButton.y + 4) == LauncherHit::CreateButton);
+  CHECK(launcherHitTest(layout, 5, 5) == LauncherHit::None);
+
+  // Canvas: text draws pixels and the home screen is not a flat colour.
+  Canvas canvas(256, 128);
+  canvas.clear(rgb(0, 0, 0));
+  CHECK(canvas.textWidth("ASTRA", 2) > canvas.textWidth("AST", 2));
+  canvas.drawText(8, 8, "ASTRA", rgb(255, 255, 255), 2);
+  int lit = 0;
+  for (const uint8_t value : canvas.pixels) lit += value > 128 ? 1 : 0;
+  CHECK(lit > 40);
+
+  Canvas home(1280 * 2, 720 * 2);
+  drawLauncher(home, state, nullptr);
+  const std::vector<uint8_t> small = home.downsample(2);
+  CHECK(small.size() == static_cast<size_t>(1280) * 720 * 3);
+  int accentPixels = 0;
+  for (size_t i = 0; i + 2 < small.size(); i += 3) {
+    if (small[i + 2] > 120 && small[i] > 60 && small[i + 2] > small[i + 1] + 30) accentPixels++;
+  }
+  CHECK(accentPixels > 2000);  // purple buttons/cards actually painted
+
+  // The preview PNG is a real file with the expected size.
+  const std::string previewPath = (std::filesystem::temp_directory_path() / "astraforge-home-test.png").string();
+  CHECK(home.writePng(previewPath, 2));
+  CHECK(std::filesystem::exists(previewPath));
+  CHECK(std::filesystem::file_size(previewPath) > 20000);
+
+  std::filesystem::remove_all(root);
+}
+
 }  // namespace
 
 int main() {
@@ -551,6 +626,7 @@ int main() {
   testGltf();
   testThreads();
   testPhysics();
+  testLauncher();
   testRasterizer();
   testShadowsAndPost();
   testSceneBounds();

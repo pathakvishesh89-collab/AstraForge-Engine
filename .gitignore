@@ -1,17 +1,22 @@
-node_modules/
-dist/
-dist-player/
-coverage/
-*.local
-.DS_Store
-.vite/
-.arena/
-*.log
-
-# Native build outputs
+# Builds
 native/build/
 native/build-native/
 build-native/
-astraforge-frame.png
+*.obj
+*.o
+
+# Generated frames / previews
 frame.png
-astraforge-native.png
+home.png
+home2.png
+gpu-frame.png
+gltf-frame.png
+template-physics.png
+projects-preview/
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

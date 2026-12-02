@@ -2,8 +2,9 @@
 
 ![native render](native-render.jpg)
 
-`native/` is a **separate, dependency-free C++20 engine core** — no Electron, no browser, no
-JavaScript, no third-party engine or math library. Everything below is written from scratch: the
+`native/` is the engine — a **dependency-free C++20 core** — no Electron, no browser, no JavaScript,
+no third-party engine or math library. It is the only engine in this repository: the earlier
+TypeScript/WebGL2 prototype was removed. Everything below is written from scratch: the
 rasteriser, the PNG encoder *and* decoder (inflate included), the JSON parser, the glTF importer,
 and the Direct3D 11 backend.
 
@@ -26,7 +27,8 @@ Two render paths share one scene representation:
 | CPU renderer | HDR software rasteriser: near-plane clipping, backface culling, perspective-correct interpolation, depth buffer, shadow map with 3×3 PCF, GGX specular + Lambert diffuse, sampler-based albedo textures (sRGB→linear), hemisphere ambient, Fresnel sky reflection, distance fog, procedural sky with sun, **bloom**, ACES tone mapping, saturation/contrast/vignette, gamma encode, up to 3× SSAA, **multithreaded by screen bands** |
 | GPU renderer | **Direct3D 11**: runtime-compiled HLSL (GGX, PCF shadow map, sky, fog, textures), offscreen HDR render target, depth-only shadow pass, readback → same tone-mapping/post path as the CPU renderer. Falls back to WARP when there is no hardware device, so it renders headless in CI |
 | Physics | Rigid bodies (spheres/boxes): gravity, fixed substeps, ground and pair contacts with impulse resolution, restitution, Coulomb-ish friction, resting threshold, energy query. `--drop <seconds>` simulates a drop and renders the result |
-| Apps | `astraforge` CLI and `astraforge_shell` (native Win32 window: orbit/zoom, `F5` wireframe, `F6` shadows, `S` saves a PNG, `Esc` quits) |
+| Launcher / UI | Software UI canvas (rounded panels, gradients, glows, embedded 5x7 font, image blits, 2x supersampling), project browser that scans a projects folder, real project creation with a `project.astra` manifest, template cards, mouse + keyboard, Win32 launcher window |
+| Apps | `astraforge` CLI, `astraforge_launcher` (home screen, Windows), `astraforge_shell` (engine window: orbit/zoom, `F5` wireframe, `F6` shadows, `S` saves a PNG, `Esc` quits) |
 | Tests | Self-contained C++ suite (math, primitives, OBJ, PNG encode + decode, JSON/base64, glTF import, texture sampling, multithreaded vs serial equality, rasteriser, depth ordering, shadows, post) — over 72 000 assertions, zero test frameworks |
 | Build | `Makefile` (gcc/clang) and `CMakeLists.txt` (MSVC + gcc, static CRT on Windows, ctest targets) |
 
@@ -49,6 +51,12 @@ ctest --test-dir build-native --output-on-failure
 ```
 
 ```bash
+# launcher home screen as a PNG (the same pixels the Win32 launcher blits)
+./build/astraforge --home home.png
+
+# create a real project folder from a template
+./build/astraforge --new-project "MY WORLD" --template physics
+
 # built-in demo scene (textured, shadowed, bloomed)
 ./build/astraforge --width 1920 --height 1080 --ssaa 2 --out frame.png
 
@@ -63,7 +71,12 @@ ctest --test-dir build-native --output-on-failure
 ```
 
 CLI flags: `--out --width --height --scene --obj --gltf/--glb --texture --yaw --pitch --distance
---ssaa --threads --wireframe --no-shadows --gpu --gpu-fallback --drop --info`.
+--ssaa --threads --wireframe --no-shadows --gpu --gpu-fallback --drop --template --home
+--new-project --projects --info`.
+
+Templates: `empty` (bare lit deck), `scene-3d` (geometry, PBR, shadows, sky, bloom) and `physics`
+(spheres settled by the rigid-body solver). `--home` renders the launcher home screen for a given
+`--projects` folder, which is also how CI verifies the UI without a display.
 
 ## Pipeline
 
@@ -113,10 +126,12 @@ This is a real renderer and a real asset pipeline, but it is **not** yet Unreal/
 3. **Runtime systems.** Physics is present but minimal (sphere/box bodies, gravity, ground and pair
    contacts; no rotation/torque, joints, or continuous collision). No scripting/behaviour layer, no
    audio, no input mapping, no scene serialization format of our own.
-4. **Editor.** `astraforge_shell` is a viewer, not an editor. The DOM editor remains the authoring
-   tool until a native one exists.
-5. **Animation.** No skeletal or morph animation, no animation state machine, no timeline.
-6. **Scale.** Single directional light with one shadow map; no point/spot lights, no GI/probes, no
+4. **Editor.** The launcher is real (templates, project creation, project list, open). `astraforge_shell`
+   is still a viewer: no scene viewport gizmos, inspector or asset browser yet.
+5. **Scripting.** Gameplay is C++ code compiled against `astra_core`; the AstraScript VM is planned, not
+   shipped. See [scripting](scripting.md).
+6. **Animation.** No skeletal or morph animation, no animation state machine, no timeline.
+7. **Scale.** Single directional light with one shadow map; no point/spot lights, no GI/probes, no
    post stack beyond bloom + tonemap/grade, no LOD/streaming, no instancing batching on the CPU path.
 
 The CPU rasteriser is a correctness/reference path — it is fast enough for stills (≈0.5 s for

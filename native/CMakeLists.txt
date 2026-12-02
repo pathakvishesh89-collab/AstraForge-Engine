@@ -20,6 +20,10 @@ add_library(astra_core STATIC
   src/gltf.cpp
   src/gpu_d3d11.cpp
   src/physics.cpp
+  src/ui.cpp
+  src/font5x7.cpp
+  src/launcher.cpp
+  src/emblem_data.cpp
 )
 target_include_directories(astra_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(astra_core PUBLIC Threads::Threads)
@@ -49,9 +53,14 @@ endif()
 if(WIN32)
   target_compile_definitions(astra_core PUBLIC ASTRA_HAS_D3D11=1)
   target_link_libraries(astra_core PUBLIC d3d11 d3dcompiler dxgi)
+  add_executable(astraforge_launcher WIN32 app/launcher_win32.cpp)
+  target_link_libraries(astraforge_launcher PRIVATE astra_core)
+  target_link_libraries(astraforge_launcher PRIVATE user32 gdi32 shell32 ole32)
+  set_property(TARGET astraforge_launcher PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
   add_executable(astraforge_shell WIN32 app/win32_main.cpp)
   target_link_libraries(astraforge_shell PRIVATE astra_core)
-  target_link_libraries(astraforge_shell PRIVATE user32 gdi32)
+  target_link_libraries(astraforge_shell PRIVATE user32 gdi32 shell32)
   set_property(TARGET astraforge_shell PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
@@ -61,5 +70,5 @@ add_test(NAME render_demo COMMAND astraforge --width 640 --height 360 --out ${CM
 
 install(TARGETS astraforge RUNTIME DESTINATION bin)
 if(WIN32)
-  install(TARGETS astraforge_shell RUNTIME DESTINATION bin)
+  install(TARGETS astraforge_shell astraforge_launcher RUNTIME DESTINATION bin)
 endif()

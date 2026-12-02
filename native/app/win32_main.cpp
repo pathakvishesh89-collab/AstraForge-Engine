@@ -16,12 +16,14 @@
 #include <windowsx.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cwchar>
 #include <string>
 #include <vector>
 
 #include "astra/image.hpp"
+#include "astra/physics.hpp"
 #include "astra/render.hpp"
 #include "astra/scene.hpp"
 
@@ -233,10 +235,82 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
   }
 }
 
+Scene buildEmptyScene() {
+  Scene scene;
+  scene.name = "Empty Project";
+  scene.addMaterial(Material{"Deck", Vec3{0.17f, 0.19f, 0.23f}, 0.0f, 0.7f, {}, 0.0f, 1.0f, 0.5f});
+  Node& ground = scene.addRoot("Deck");
+  ground.mesh = scene.addMesh(makePlane(400.0f, 400.0f, 60));
+  ground.material = 0;
+  scene.fog.density = 0.006f;
+  return scene;
+}
+
+Scene buildPhysicsScene() {
+  Scene scene = buildForgeScene();
+  scene.name = "Physics Playground";
+  const int sphereMesh = scene.addMesh(makeSphere(1.0f, 40, 20));
+  const int chrome = scene.addMaterial(Material{"Chrome", Vec3{0.88f, 0.89f, 0.93f}, 1.0f, 0.16f});
+  const int copper = scene.addMaterial(Material{"Copper", Vec3{0.95f, 0.52f, 0.28f}, 1.0f, 0.26f});
+  const int rubber = scene.addMaterial(Material{"Rubber", Vec3{0.16f, 0.42f, 0.62f}, 0.0f, 0.7f});
+  const int materials[3] = {chrome, copper, rubber};
+
+  PhysicsWorld world;
+  world.settings.groundY = 0.0f;
+  world.settings.substeps = 4;
+  for (int i = 0; i < 6; i++) {
+    RigidBody body;
+    body.shape = RigidBody::Shape::Sphere;
+    body.radius = 0.38f + 0.05f * static_cast<float>(i % 3);
+    body.mass = 0.6f + 0.3f * static_cast<float>(i);
+    body.restitution = 0.32f;
+    body.position = {std::cos(static_cast<float>(i) * 1.05f) * 1.6f + 1.2f, 5.1f + 0.55f * static_cast<float>(i),
+                     std::sin(static_cast<float>(i) * 1.05f) * 1.6f};
+    world.addBody(body);
+  }
+  for (int i = 0; i < 480; i++) world.step(1.0f / 120.0f);
+
+  Node& group = scene.addRoot("Physics Drop");
+  for (int i = 0; i < static_cast<int>(world.bodies.size()); i++) {
+    Node ball;
+    ball.name = "Ball " + std::to_string(i + 1);
+    ball.mesh = sphereMesh;
+    ball.material = materials[i % 3];
+    ball.transform.position = world.bodies[static_cast<size_t>(i)].position;
+    const float radius = world.bodies[static_cast<size_t>(i)].radius;
+    ball.transform.scale = Vec3{radius, radius, radius};
+    group.children.push_back(ball);
+  }
+  return scene;
+}
+
+std::string narrow(const wchar_t* value) {
+  if (!value) return {};
+  const int size = WideCharToMultiByte(CP_UTF8, 0, value, -1, nullptr, 0, nullptr, nullptr);
+  if (size <= 1) return {};
+  std::string out(static_cast<size_t>(size - 1), '\0');
+  WideCharToMultiByte(CP_UTF8, 0, value, -1, out.data(), size, nullptr, nullptr);
+  return out;
+}
+
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
-  g_state.scene = buildForgeScene();
+  std::string templateId = "scene-3d";
+  int argumentCount = 0;
+  if (LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount)) {
+    for (int i = 1; i + 1 < argumentCount; i++) {
+      if (narrow(arguments[i]) == "--template") templateId = narrow(arguments[i + 1]);
+    }
+    LocalFree(arguments);
+  }
+  if (templateId == "empty") {
+    g_state.scene = buildEmptyScene();
+  } else if (templateId == "physics") {
+    g_state.scene = buildPhysicsScene();
+  } else {
+    g_state.scene = buildForgeScene();
+  }
   g_state.framebuffer.resize(g_state.width, g_state.height);
   updateCamera();
 
