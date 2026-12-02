@@ -117,6 +117,8 @@ jobs:
 
       - name: Render through Direct3D 11 (WARP)
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $out = & .\build-native\Release\astraforge.exe --gpu --width 640 --height 360 --out gpu-frame.png 2>&1
           $code = $LASTEXITCODE
@@ -124,7 +126,11 @@ jobs:
           if ($code -ne 0) {
             $info = & .\build-native\Release\astraforge.exe --info 2>&1
             $info | Write-Host
-            foreach ($line in @($out + $info)) { if ("$line".Trim().Length -gt 0) { Write-Host "::error::$line" } }
+            $text = (@($out) + @($info) | Out-String) -replace "`r?`n", ' | '
+            for ($i = 0; $i -lt [Math]::Min(6, [Math]::Ceiling($text.Length / 120)); $i++) {
+              $chunk = $text.Substring($i * 120, [Math]::Min(120, $text.Length - $i * 120))
+              gh api "repos/$env:GITHUB_REPOSITORY/statuses/$env:GITHUB_SHA" -f state=failure -f context="gpu-diag-$i" -f description="$chunk" | Out-Null
+            }
             throw "GPU render exited with $code"
           }
           if ($out -notmatch 'backend\s+d3d11') { throw 'the GPU path did not run through D3D11' }
