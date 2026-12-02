@@ -1,0 +1,82 @@
+ASTRAFORGE ENGINE LICENSE
+Version 1.0 — 2 December 2026
+
+Copyright (c) 2026 AstraForge. All rights reserved.
+
+This license governs the AstraForge Engine source code, editor, runtime
+libraries, shaders, sample content, documentation and any binary builds
+distributed by the copyright holder (together, "the Software").
+
+1. GRANT OF RIGHTS
+
+   Subject to the conditions in Section 2, you are granted a worldwide,
+   royalty-free, non-exclusive license to:
+
+   a) use, copy, modify and compile the Software;
+   b) integrate the Software into games, tools and other interactive products
+      ("Products");
+   c) distribute Products that include the Software, in source or binary form,
+      including for commercial purposes, without paying any royalty or fee.
+
+2. CONDITIONS
+
+   a) Attribution. Products must credit "Powered by AstraForge Engine" in their
+      credits screen, documentation or About box. The credit may be omitted only
+      with prior written permission from the copyright holder.
+
+   b) Notices. You may not remove, hide or alter any copyright, license or
+      attribution notice contained in the Software.
+
+   c) No engine redistribution. You may not sell, sublicense, rent, lend or
+      otherwise redistribute the Software — modified or unmodified — as a
+      standalone game engine, editor, SDK, framework, starter template or
+      marketplace asset, nor as the primary value of a commercial offering,
+      without prior written permission from the copyright holder.
+
+   d) No trademark use. The "AstraForge" name, the AstraForge diamond logo and
+      any associated marks ("the Marks") remain the exclusive property of the
+      copyright holder. You may not use the Marks in the name or branding of a
+      derived product, or in any way that suggests endorsement, without prior
+      written permission. The attribution in Section 2(a) is permitted.
+
+   e) Lawful use. You may not use the Software to violate applicable law or to
+      infringe the rights of others.
+
+3. CONTRIBUTIONS
+
+   Unless you state otherwise in writing, any contribution you intentionally
+   submit for inclusion in the Software is licensed to the copyright holder
+   under the terms of this license, and you grant the copyright holder a
+   perpetual, irrevocable, worldwide, royalty-free right to use, reproduce,
+   modify, relicense and distribute that contribution.
+
+4. NO WARRANTY
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. YOU BEAR THE
+   ENTIRE RISK OF USING THE SOFTWARE AND OF ANY PRODUCT YOU BUILD WITH IT.
+
+5. LIMITATION OF LIABILITY
+
+   IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY — WHETHER IN AN ACTION OF CONTRACT, TORT OR
+   OTHERWISE — ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE
+   USE OR OTHER DEALINGS IN THE SOFTWARE, INCLUDING BUT NOT LIMITED TO LOST
+   PROFITS, LOST DATA OR BUSINESS INTERRUPTION.
+
+6. TERMINATION
+
+   This license terminates automatically if you breach any condition in
+   Section 2. On termination you must stop distributing the Software and delete
+   all copies in your possession, except that end users who already received a
+   Product may continue to use that Product.
+
+7. GOVERNING LAW
+
+   This license is governed by the laws of India, without regard to its conflict
+   of law rules. The courts of Faridabad, Haryana have exclusive jurisdiction
+   over any dispute arising from it.
+
+SPDX-License-Identifier: LicenseRef-AstraForge-1.0
+Project: https://github.com/pathakvishesh89-collab/AstraForge-Engine
