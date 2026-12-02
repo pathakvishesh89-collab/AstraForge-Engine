@@ -8,7 +8,7 @@ AstraForge ships a physically based renderer (procedural sky, cascaded shadow ma
 
 ## Download (Windows)
 
-**[⬇ AstraForge Engine 1.0.0 — Windows x64](https://github.com/pathakvishesh89-collab/AstraForge-Engine/releases/latest)**
+**[⬇ Download the latest AstraForge Engine release — Windows x64](https://github.com/pathakvishesh89-collab/AstraForge-Engine/releases/latest)**
 
 | Asset | Use |
 | --- | --- |
