@@ -30,6 +30,10 @@ Two render paths share one scene representation:
 | Tests | Self-contained C++ suite (math, primitives, OBJ, PNG encode + decode, JSON/base64, glTF import, texture sampling, multithreaded vs serial equality, rasteriser, depth ordering, shadows, post) — over 72 000 assertions, zero test frameworks |
 | Build | `Makefile` (gcc/clang) and `CMakeLists.txt` (MSVC + gcc, static CRT on Windows, ctest targets) |
 
+Rigid-body simulation feeding the renderer (`--drop 3.5`):
+
+![physics drop](native-physics.jpg)
+
 ## Build and run
 
 ```bash
