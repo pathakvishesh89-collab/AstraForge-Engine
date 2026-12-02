@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(astraforge_native VERSION 0.1.0 LANGUAGES CXX)
 
+find_package(Threads REQUIRED)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -19,6 +21,7 @@ add_library(astra_core STATIC
   src/gpu_d3d11.cpp
 )
 target_include_directories(astra_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(astra_core PUBLIC Threads::Threads)
 
 if(MSVC)
   add_compile_definitions(_CRT_SECURE_NO_WARNINGS)

@@ -1,6 +1,6 @@
 # AstraForge native — dependency-free build (g++/clang, no cmake required).
 CXX ?= g++
-CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra
+CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra -pthread
 INCLUDES := -Iinclude
 BUILD := build
 CORE := src/scene.cpp src/render.cpp src/image.cpp src/png_decode.cpp src/json.cpp src/gltf.cpp src/gpu_d3d11.cpp
@@ -13,10 +13,10 @@ $(BUILD):
 	mkdir -p $(BUILD)
 
 $(BUILD)/astraforge: $(CORE) app/main.cpp | $(BUILD)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) $(CORE) app/main.cpp -o $@
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(CORE) app/main.cpp -o $@ -pthread
 
 $(BUILD)/astra_tests: $(CORE) tests/tests.cpp | $(BUILD)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -DASTRA_TEST_ASSET_DIR='"$(CURDIR)/tests/assets"' $(CORE) tests/tests.cpp -o $@
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -DASTRA_TEST_ASSET_DIR='"$(CURDIR)/tests/assets"' $(CORE) tests/tests.cpp -o $@ -pthread
 
 test: $(BUILD)/astra_tests
 	./$(BUILD)/astra_tests

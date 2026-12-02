@@ -8,6 +8,11 @@
 
 #if defined(_WIN32) && defined(ASTRA_HAS_D3D11)
 
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <dxgi.h>

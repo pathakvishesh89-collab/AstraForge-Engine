@@ -27,7 +27,18 @@ jobs:
         run: cmake -S native -B build-native -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
-        run: cmake --build build-native --parallel
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build-native --parallel 2>&1 | tee build.log
+
+      - name: Report build errors
+        if: failure()
+        shell: bash
+        run: |
+          grep -E "error:|Error|undefined reference" build.log | head -40 | while IFS= read -r line; do
+            echo "::error::$line"
+          done
 
       - name: Unit tests
         run: ctest --test-dir build-native --output-on-failure
@@ -79,7 +90,18 @@ jobs:
         run: cmake -S native -B build-native -A x64 -DCMAKE_BUILD_TYPE=Release
 
       - name: Build (CLI, tests, Win32 shell)
-        run: cmake --build build-native --config Release --parallel
+        shell: pwsh
+        run: |
+          & cmake --build build-native --config Release --parallel 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Report build errors
+        if: failure()
+        shell: bash
+        run: |
+          grep -E "error|Error|LNK" build.log | head -40 | while IFS= read -r line; do
+            echo "::error::$line"
+          done
 
       - name: Unit tests
         run: ctest --test-dir build-native -C Release --output-on-failure
