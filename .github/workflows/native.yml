@@ -77,6 +77,29 @@ jobs:
           grep -q "animation  Spin, t=0.45s, 1 track(s), 1 applied, 0 missing node(s)" anim.log
           test -s animated.png
 
+      - name: Render the editor main screen (scene tree, inspector, viewport, console)
+        run: |
+          rm -rf /tmp/ci-project && mkdir -p /tmp/ci-project/scripts
+          cat > /tmp/ci-project/scripts/main.astra <<'SCRIPT'
+          fn update(dt) {
+            set_position("Player", 0, 1 + sin(time * 2), 0);
+            set_rotation_y("Crates", time);
+          }
+          SCRIPT
+          ./build-native/astraforge --editor editor.png --editor-project /tmp/ci-project --editor-play --editor-seconds 1 --editor-select Player | tee editor.log
+          python3 - <<'PY2'
+          import struct
+          data = open('editor.png', 'rb').read()
+          assert data[:8] == b'\x89PNG\r\n\x1a\n', 'missing PNG signature'
+          width, height = struct.unpack('>II', data[16:24])
+          assert (width, height) == (1600, 900), (width, height)
+          assert len(data) > 100_000, len(data)
+          print(f'editor OK: {width}x{height}, {len(data)} bytes')
+          PY2
+          grep -q "editor     1600x900" editor.log
+          grep -q "play       on" editor.log
+          grep -q "script loaded" editor.log
+
       - name: Render the launcher home screen
         run: |
           ./build-native/astraforge --home home.png --projects "$PWD/projects-preview" | tee home.log
@@ -114,6 +137,7 @@ jobs:
           path: |
             home.png
             home2.png
+            editor.png
           retention-days: 30
 
       - name: Upload Linux binaries
@@ -187,7 +211,7 @@ jobs:
       - name: Verify executables are real PE binaries
         shell: pwsh
         run: |
-          foreach ($name in @('astraforge.exe', 'astra_tests.exe', 'astraforge_shell.exe', 'astraforge_launcher.exe')) {
+          foreach ($name in @('astraforge.exe', 'astra_tests.exe', 'astraforge_shell.exe', 'astraforge_launcher.exe', 'astraforge_editor.exe')) {
             $path = "build-native/Release/$name"
             if (-not (Test-Path $path)) { throw "$name missing" }
             $head = [System.IO.File]::ReadAllBytes($path)[0..1]
@@ -203,6 +227,7 @@ jobs:
             build-native/Release/astraforge.exe
             build-native/Release/astraforge_shell.exe
             build-native/Release/astraforge_launcher.exe
+            build-native/Release/astraforge_editor.exe
             build-native/Release/astra_tests.exe
             frame.png
             gpu-frame.png

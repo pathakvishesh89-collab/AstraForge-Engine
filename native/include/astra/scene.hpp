@@ -45,6 +45,7 @@ struct Node {
   Transform transform;
   int mesh = -1;
   int material = -1;
+  std::string primitive;  // editor tag: "cube", "sphere", "plane", ... (kept so scenes round-trip)
   std::vector<Node> children;
 };
 

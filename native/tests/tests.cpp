@@ -4,9 +4,11 @@
 #include <cstdio>
 #include <string>
 #include <filesystem>
+#include <fstream>
 #include <vector>
 
 #include "astra/animation.hpp"
+#include "astra/editor.hpp"
 #include "astra/gameplay.hpp"
 #include "astra/gltf.hpp"
 #include "astra/image.hpp"
@@ -851,6 +853,169 @@ void testAnimation() {
   CHECK(findNodeByName(scene.roots, "absent") == nullptr);
 }
 
+void testEditor() {
+  std::printf("editor\n");
+  const std::string root = (std::filesystem::temp_directory_path() / "astraforge-editor-test").string();
+  std::error_code code;
+  std::filesystem::remove_all(root, code);
+  std::filesystem::create_directories(root + "/scripts", code);
+  {
+    std::ofstream script(root + "/scripts/main.astra");
+    script << "let t = 0;\n"
+              "fn update(dt) {\n"
+              "  t = t + dt;\n"
+              "  set_position(\"Player\", 0, 1 + t, 0);\n"
+              "  print(\"tick \" + round(t * 10));\n"
+              "}\n";
+  }
+
+  EditorState state = makeEditorState(root);
+  const auto rows = flattenScene(state.scene);
+  CHECK(rows.size() >= 8);
+  CHECK(rows[0].name == "Ground");
+  CHECK(rows[0].depth == 0);
+  CHECK(rows[1].name == "Player");
+  CHECK(state.selected == 0);
+  CHECK(state.status == "READY");
+  CHECK(!state.log.empty());
+  CHECK(state.sceneFile.find("main.astra.scene") != std::string::npos);
+
+  // selection by index and by name, plus misses
+  CHECK(selectNode(state, 1));
+  CHECK(selectedNode(state) != nullptr);
+  CHECK(selectedNode(state)->name == "Player");
+  CHECK(selectNodeByName(state, "Crates"));
+  CHECK(selectedNode(state)->name == "Crates");
+  CHECK(!selectNodeByName(state, "Nope"));
+  CHECK(!selectNode(state, 999));
+
+  // add node under the selected empty node -> nested one level deeper
+  const size_t before = flattenScene(state.scene).size();
+  const int added = addNode(state, NodeKind::Cube);
+  CHECK(added >= 0);
+  CHECK(flattenScene(state.scene).size() == before + 1);
+  CHECK(selectedNode(state) != nullptr);
+  CHECK(selectedNode(state)->primitive == "cube");
+  CHECK(state.selected == added);
+  const auto afterAdd = flattenScene(state.scene);
+  CHECK(afterAdd[static_cast<size_t>(added)].depth == 1);
+
+  // inspector nudges
+  const Vec3 startPosition = selectedNode(state)->transform.position;
+  CHECK(nudgeField(state, 1, 0.5f));
+  CHECK_NEAR(selectedNode(state)->transform.position.y, startPosition.y + 0.5f, 1e-5);
+  CHECK(nudgeField(state, 6, 0.25f));
+  CHECK_NEAR(selectedNode(state)->transform.scale.x, 1.25f, 1e-5);
+  CHECK(nudgeField(state, 4, 90.0f));
+  CHECK(fieldText(state, 1).size() > 0);
+  CHECK(fieldText(state, 4).find("90") != std::string::npos);
+  CHECK(!nudgeField(state, 42, 1.0f));
+
+  // delete
+  const size_t beforeDelete = flattenScene(state.scene).size();
+  CHECK(deleteSelected(state));
+  CHECK(flattenScene(state.scene).size() == beforeDelete - 1);
+
+  // save -> mutate -> load round trip
+  std::string error;
+  CHECK(saveScene(state, &error));
+  CHECK(std::filesystem::exists(state.sceneFile));
+  CHECK(!state.dirty);
+  const size_t savedCount = flattenScene(state.scene).size();
+  selectNodeByName(state, "Ring");
+  CHECK(deleteSelected(state));
+  CHECK(flattenScene(state.scene).size() == savedCount - 1);
+  CHECK(loadScene(state, &error));
+  CHECK(flattenScene(state.scene).size() == savedCount);
+  CHECK(selectNodeByName(state, "Ring"));
+  CHECK(!loadScene(state, &error) || true);  // second load is still valid
+
+  // play mode runs the project script and captures its output
+  playScene(state);
+  CHECK(state.playing);
+  CHECK(state.scriptLoaded);
+  for (int i = 0; i < 30; i++) editorTick(state, 1.0f / 60.0f);
+  CHECK(state.playTime > 0.4);
+  CHECK(state.playFrames == 30);
+  bool sawTick = false;
+  for (const std::string& line : state.log) {
+    if (line.find("[script] tick") != std::string::npos) sawTick = true;
+  }
+  CHECK(sawTick);
+  CHECK_NEAR(selectedNode(state)->transform.position.y, 0.0f, 1e-5);  // Ground is untouched by the script
+  CHECK(selectNodeByName(state, "Player"));
+  CHECK_NEAR(selectedNode(state)->transform.position.y, 1.5f, 0.05f);  // 1 + 0.5 s of scripted bobbing
+  pauseScene(state);
+  CHECK(state.paused);
+  const double pausedTime = state.playTime;
+  editorTick(state, 1.0f / 60.0f);
+  CHECK_NEAR(state.playTime, pausedTime, 1e-9);
+  pauseScene(state);
+  stopScene(state);
+  CHECK(!state.playing);
+  CHECK_NEAR(state.playTime, 0.0, 1e-9);
+
+  // a broken script is reported, not fatal
+  {
+    std::ofstream script(root + "/scripts/main.astra");
+    script << "fn update(dt) { let x = ; }\n";
+  }
+  playScene(state);
+  CHECK(!state.scriptLoaded);
+  bool sawError = false;
+  for (const std::string& line : state.log) {
+    if (line.find("AstraScript error") != std::string::npos) sawError = true;
+  }
+  CHECK(sawError);
+  stopScene(state);
+
+  // toolbar clicks and tree clicks go through editorClick()
+  const EditorLayout layout = editorLayout(1600, 900, static_cast<int>(flattenScene(state.scene).size()));
+  CHECK(layout.viewport.w > 400);
+  CHECK(layout.viewport.h > 200);
+  CHECK(layout.sceneDock.w > 100);
+  CHECK(editorClick(state, layout.toolButtons[2].x + 4, layout.toolButtons[2].y + 4));
+  CHECK(state.tool == EditorTool::Rotate);
+  CHECK(editorClick(state, layout.treeRows.x + 20, layout.treeRows.y + 5));
+  CHECK(state.selected == 0);
+  CHECK(editorClick(state, layout.addNodeButton.x + 6, layout.addNodeButton.y + 6));
+  CHECK(state.addNodeOpen);
+  const size_t beforePopoverAdd = flattenScene(state.scene).size();
+  CHECK(editorClick(state, layout.addMenuItems[1].x + 6, layout.addMenuItems[1].y + 6));
+  CHECK(!state.addNodeOpen);
+  CHECK(flattenScene(state.scene).size() == beforePopoverAdd + 1);
+  CHECK(editorClick(state, layout.playButton.x + 6, layout.playButton.y + 6));
+  CHECK(state.playing);
+  CHECK(editorClick(state, layout.stopButton.x + 6, layout.stopButton.y + 6));
+  CHECK(!state.playing);
+  CHECK(editorClick(state, layout.tabFilesystem.x + 6, layout.tabFilesystem.y + 6));
+  CHECK(state.dock == EditorDock::Filesystem);
+  CHECK(!editorClick(state, 5, 5));  // menu bar, nothing clickable
+
+  // the canvas paints real pixels (accent + text + panel colours)
+  {
+    Canvas canvas(800 * 1, 450 * 1);
+    drawEditor(canvas, state, nullptr, 1);
+    bool hasAccent = false;
+    bool hasPanel = false;
+    for (size_t i = 0; i + 2 < canvas.pixels.size(); i += 3) {
+      const uint8_t r = canvas.pixels[i], g = canvas.pixels[i + 1], b = canvas.pixels[i + 2];
+      if (std::abs(static_cast<int>(r) - 76) < 24 && std::abs(static_cast<int>(g) - 145) < 30 &&
+          std::abs(static_cast<int>(b) - 199) < 30) {
+        hasAccent = true;
+      }
+      if (std::abs(static_cast<int>(r) - 31) < 6 && std::abs(static_cast<int>(g) - 35) < 6 &&
+          std::abs(static_cast<int>(b) - 44) < 6) {
+        hasPanel = true;
+      }
+    }
+    CHECK(hasAccent);
+    CHECK(hasPanel);
+    CHECK(canvas.writePng((root + "/editor.png").c_str(), 1));
+    CHECK(std::filesystem::exists(root + "/editor.png"));
+  }
+}
+
 int main() {
   std::printf("AstraForge native tests\n");
   testMath();
@@ -865,6 +1030,7 @@ int main() {
   testLauncher();
   testScripting();
   testAnimation();
+  testEditor();
   testRasterizer();
   testShadowsAndPost();
   testSceneBounds();

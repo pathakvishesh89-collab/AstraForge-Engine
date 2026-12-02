@@ -133,13 +133,18 @@ struct App {
     std::string directory(modulePath);
     const size_t slash = directory.find_last_of("\\/");
     if (slash != std::string::npos) directory = directory.substr(0, slash);
-    const std::string shell = directory + "\\astraforge_shell.exe";
+    // Open the editor when it is installed next to the launcher; fall back to the viewer shell.
+    std::error_code editorCode;
+    const std::string editor = directory + "\\astraforge_editor.exe";
+    const std::string shell =
+        std::filesystem::exists(editor, editorCode) ? editor : directory + "\\astraforge_shell.exe";
     std::string arguments = "--template " + project.templateId;
     {
       std::error_code code;
       if (std::filesystem::exists(project.path + "\\scripts\\main.astra", code)) {
         arguments += " --script scripts/main.astra";
       }
+      if (std::filesystem::exists(editor, editorCode)) arguments = "--project \"" + project.path + "\"";
     }
     const HINSTANCE result = ShellExecuteA(window, "open", shell.c_str(), arguments.c_str(), project.path.c_str(),
                                           SW_SHOWNORMAL);

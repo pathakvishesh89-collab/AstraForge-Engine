@@ -24,7 +24,7 @@ would actually take to close.
 | Animation | Skeletal, morph, sequencer | Skeletal, timeline | Skeletal, AnimationTree | **glTF TRS clips (no skinning yet)** |
 | Physics | Chaos (full) | PhysX (full) | Jolt/Godot Physics | **Sphere/box bodies, contacts, friction** |
 | Scripting | C++ / Blueprints / Verse | C# / Burst | GDScript / C# / GDExtension | **AstraScript (own VM) + C++ modules** |
-| Editor | Full DCC-class editor | Full editor | Full editor | **Launcher (real) + viewer; scene editor planned** |
+| Editor | Full DCC-class editor | Full editor | Full editor | **Editor: tree, inspector, viewport, console, play mode** |
 | Platforms | Win/Mac/Linux/consoles/mobile | Same | Same | **Windows (shell + launcher), Linux CLI** |
 | Distribution | Source + binary | Closed | Source | **Source, custom license** |
 | Verification in CI | Internal | Internal | Public CI | **Two OSes: tests, frames, glTF import, D3D11 WARP, launcher** |
@@ -39,8 +39,9 @@ would actually take to close.
 | **Scripting** | AstraScript interpreter (numbers/strings, functions, recursion, `if`/`while`, math stdlib, six scene bindings, step budget) — no arrays, maps, closures, input or audio | Bytecode compiler, arrays/maps, string library, input/physics bindings, hot reload, coroutines |
 | **Animation** | glTF translation/rotation/scale clips are parsed and sampled into node transforms (slerped, clamped); no skinning or morph targets | Skinning (CPU + GPU), joint palettes, morph weights, blending layers, state machine, timeline |
 | **Physics** | Rigid bodies with gravity, contacts, impulses, friction | Inertia tensors and rotation, joints/constraints, broadphase, CCD, character controller |
-| **Scripting** | C++ gameplay modules linking `astra_core` | Lexer → parser → bytecode VM, bindings, hot reload, editor attachment |
-| **Editor** | Launcher: templates, project creation, project list, Win32 window | Scene viewport with gizmos, inspector, asset browser, undo/redo, serialisation |
+| **Scripting** | AstraScript: lexer, parser, tree-walking VM with functions/recursion/`if`/`while`, math stdlib, six scene bindings, step budget, console output in the editor — plus C++ modules | Bytecode compiler, arrays/maps/closures, input + physics bindings, hot reload, per-node scripts |
+| **Editor** | Scene tree, inspector with transform steppers, real viewport with selection gizmo, play/pause/stop with AstraScript output, scene JSON save/load, output/filesystem docks | Gizmo dragging, undo/redo, multi-select, rename, drag-and-drop re-parenting, 2D workspace, asset-import UI, material/shader editors, animation timeline, hot reload |
+| **Editor: what is still missing** | Gizmo dragging, undo/redo, multi-select, node renaming, drag-and-drop re-parenting, 2D workspace, asset-import UI, material/shader editors, animation timeline, hot reload | Those are UI work on top of the existing scene/serialisation layer, not new engine subsystems |
 | **Audio / input** | Not implemented | Mixer + decoding, action mapping, gamepad support |
 | **Scale** | Single sun + one shadow map, no LOD/streaming, O(n²) physics pairs | Job system, culling, LOD, streaming, batching, GPU-driven rendering |
 

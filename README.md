@@ -4,7 +4,7 @@
 
 # AstraForge Engine
 
-**A native C++20 game engine and launcher built from scratch — renderer, asset pipeline, physics and UI.**
+**A native C++20 game engine built from scratch — editor, renderer, physics, scripting, and the tooling around them.**
 
 No Unity, no Unreal, no Godot, no SDL, no OpenGL wrapper, no zlib, no libpng, no third-party math library.
 Every subsystem in this repository is written here, compiled here, and verified in CI.
@@ -12,6 +12,7 @@ Every subsystem in this repository is written here, compiled here, and verified 
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-6f5cff?style=for-the-badge&logo=cplusplus&logoColor=white)
 ![Renderer](https://img.shields.io/badge/renderer-CPU%20%2B%20D3D11-38d9ff?style=for-the-badge)
 ![Tests](https://img.shields.io/badge/tests-72k%20assertions%2C%200%20failures-36d399?style=for-the-badge)
+![Editor](https://img.shields.io/badge/editor-scene%20tree%20%2B%20inspector%20%2B%20viewport-58c7a1?style=for-the-badge)
 ![Scripting](https://img.shields.io/badge/scripting-AstraScript%20VM-ffb545?style=for-the-badge)
 ![CI](https://img.shields.io/badge/CI-Linux%20%2B%20Windows-6f5cff?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-AstraForge%20Engine-9aa6c4?style=for-the-badge)
@@ -29,6 +30,31 @@ what the Win32 window blits — and what CI renders and asserts on every push.
 <div align="center">
 <img src="docs/launcher-home.png" width="900" alt="AstraForge launcher home screen" />
 </div>
+
+## The editor
+
+The engine has an editor, not just a window: **scene tree**, **inspector**, **3D viewport** with a
+selection gizmo, **toolbar** with transform tools and play controls, **output console**, **filesystem
+dock** and a status bar — laid out the way Godot/Unity/Unreal lay theirs out, painted by the engine's own
+software canvas. It is `astraforge_editor.exe` on Windows and `--editor` on the CLI, and CI renders this
+exact screen to a PNG and asserts it on every push.
+
+<div align="center">
+<img src="docs/editor.png" width="960" alt="AstraForge editor: scene tree, inspector, viewport and console" />
+<br /><sub>Scene tree on the left · viewport with gizmo in the middle · inspector on the right · AstraScript output at the bottom · toolbar playing the project</sub>
+</div>
+
+| In the editor | What it does |
+| --- | --- |
+| Scene tree | Selects real nodes, shows depth and MESH/NODE type, counts them |
+| + ADD NODE | Popover creating Cube / Sphere / Plane / Torus / Cylinder / Node3D, nested under the selection |
+| Inspector | Position / rotation / scale steppers, material swatch, script status |
+| Viewport | Real CPU render, orbit + zoom, `PERSPECTIVE` label, three-axis gizmo at the selection |
+| Toolbar | Select · Move · Rotate · Scale (`1`–`4`), Play / Pause / Stop (`Space`, `F5`), Reset camera (`F`) |
+| Play mode | Runs `scripts/main.astra`, prints script output into the console, restores the scene on Stop |
+| Scenes | `scenes/main.astra.scene` JSON (nodes, materials, transforms, sun, fog), saved with `Ctrl+S` |
+
+Full guide: **[docs/editor.md](docs/editor.md)**.
 
 ## Real frames, rendered by this engine
 
@@ -62,14 +88,18 @@ git tag v1.3.0 && git push origin v1.3.0
   └── publish job → GitHub Release for the tag + SHA256SUMS.txt
 ```
 
-The Windows archive contains `astraforge_launcher.exe` (the home screen), `astraforge_shell.exe` (the
-engine window), `astraforge.exe` (CLI) and `astra_tests.exe`; the Linux archive contains both ELF
-binaries. Both archives carry `LICENSE`, `README.md`, the sample scripts and `RUN.txt`.
+Each release ships **four** things:
 
-**To install on a device:** open the [Releases page](../../releases), download the archive for your OS,
-unpack it anywhere and run the launcher (Windows) or `./bin/astraforge --help` (Linux). There is no
-installer, no runtime, no package manager and no network requirement — the engine is a self-contained
-executable. Verify the download against the `SHA256SUMS.txt` attached to the same release.
+| Asset | For |
+| --- | --- |
+| `AstraForgeSetup-<version>.exe` | Windows **installer** (Inno Setup): Start-menu + desktop shortcuts, uninstaller |
+| `AstraForge-<version>-windows-x64.zip` | Windows **portable**: launcher, editor, viewer shell, CLI, tests, samples |
+| `astraforge_<version>_amd64.deb` | Debian/Ubuntu **package** (`sudo apt install ./astraforge_*.deb`) |
+| `AstraForge-<version>-linux-x64.tar.gz` | Linux **portable**: `bin/astraforge`, `bin/astra_tests`, samples |
+
+**To install on a device:** open the [Releases page](../../releases) and either run the Windows installer,
+`apt install` the `.deb`, or unpack the portable archive. The binaries are self-contained (MSVC runtime
+DLLs come with Windows 10/11). Verify the download against the `SHA256SUMS.txt` attached to the release.
 
 Every release is built from the exact tag and passes the full test suite *before* the archive is packed
 (the release workflow runs `ctest`, plus a scripted smoke frame and a PE-header check on Windows).
@@ -82,8 +112,9 @@ Every release is built from the exact tag and passes the full test suite *before
 
 ```
 astraforge_launcher.exe      → home screen (templates, projects, create, open)
-astraforge_shell.exe         → the engine window (orbit, zoom, wireframe, shadows, PNG export)
-astraforge.exe               → command-line renderer / importer / project tooling
+astraforge_editor.exe        → the editor: scene tree, inspector, viewport, console, play mode
+astraforge_shell.exe         → standalone viewer window (orbit, zoom, wireframe, shadows, PNG export)
+astraforge.exe               → command-line renderer / importer / project tooling / headless editor
 ```
 
 ### From source
@@ -132,8 +163,9 @@ A project is a real folder, not a database row:
 ```
 ~/AstraForge Projects/MY WORLD/
 ├── project.astra     # manifest: format, version, name, template, engine, dates
-├── scripts/main.astra # AstraScript gameplay script (runs every frame)
-└── README.md         # generated notes + the exact command to run it
+├── scenes/main.astra.scene # what the editor saves (nodes, materials, sun, fog)
+├── scripts/main.astra      # AstraScript gameplay script (runs every frame)
+└── README.md            # generated notes + the exact command to run it
 ```
 
 `project.astra` is JSON parsed by the engine's own parser; the launcher scans the folder on every open
@@ -149,6 +181,7 @@ script** (`--script scripts/main.astra`), so the world is already animating when
 
 | Layer | Implementation |
 | --- | --- |
+| **Editor** | Main screen with menu bar, toolbar (transform tools + play/pause/stop), scene tree, inspector (transform + material + script), real viewport with selection gizmo, output/filesystem docks, status bar, scene JSON save/load, play mode with AstraScript console output. |
 | **Launcher / UI** | Immediate-mode software canvas: rounded panels, gradients, glows, lines, an embedded 5×7 font, image blits, 2× supersampled output. Win32 window + PNG previews share one painter. |
 | **Renderers** | CPU software rasteriser (HDR, near-plane clipping, perspective-correct interpolation, shadow map + 3×3 PCF, GGX + Lambert, textures, fog, procedural sky, bloom, ACES, SSAA, band-parallel threads) and a **Direct3D 11** backend (runtime HLSL, offscreen HDR target, WARP fallback). |
 | **Importers** | glTF 2.0 / GLB (buffers, accessors, node graph, PBR materials, base-colour textures, generated normals) and Wavefront OBJ. |
@@ -278,17 +311,20 @@ scene is moved or wrapped by the importer. Missing targets are counted and repor
 Every push runs `.github/workflows/native.yml` on **Ubuntu (gcc)** and **Windows (MSVC)**:
 
 - builds the whole engine (core, CLI, tests, Win32 shell, Win32 launcher),
-- runs **72 229 assertions** — math, primitives, OBJ, PNG encode **and** decode round-trips, JSON/base64,
+- runs **72 306 assertions** — math, primitives, OBJ, PNG encode **and** decode round-trips, JSON/base64,
   glTF import + animation sampling (slerped rotation, clamped ends, missing targets), texture sampling changing pixels, serial vs parallel bit-identical rendering, physics
   resting/stacking, launcher project creation + manifest parsing + hit testing, the AstraScript VM
-  (arithmetic, scoping, recursion, error paths, step budget, scene bindings), depth ordering, shadows,
-  post-processing,
+  (arithmetic, scoping, recursion, error paths, step budget, scene bindings), the editor model (tree,
+  selection, add/delete, inspector, scene round-trip, play mode, hit-testing, painted pixels), depth
+  ordering, shadows, post-processing,
 - renders a 1600×900 frame and asserts the PNG signature, dimensions and payload,
 - imports `native/tests/assets/textured_cube.gltf` and asserts mesh/triangle/material/texture/node counts,
 - **runs AstraScript** (`samples/orbit.astra`, `samples/bounce.astra`), greps the update counts and printed
   output, and renders the frame the script produced,
 - **plays a glTF animation clip** (`--animate 0.45` on the animated test asset), asserts the track/applied
   counts and renders the sampled frame,
+- **renders the editor main screen** at 1600×900 with play mode on, asserts the PNG signature/size and greps
+  the node count, play state and script status,
 - **renders the launcher home screen** at 1280×720 and asserts the PNG,
 - **creates a project** with `--new-project`, checks the folder + manifest on disk, re-scans and asserts
   the project count,
@@ -307,14 +343,16 @@ Every push runs `.github/workflows/native.yml` on **Ubuntu (gcc)** and **Windows
 - **Textures:** PNG only; no JPEG/KTX2, no normal maps/tangents, no mipmaps on the CPU path.
 - **Physics:** sphere/box rigid bodies, contacts and friction; no rotation/torque, joints, or CCD.
 - **Lighting:** one directional sun with one shadow map; no point/spot lights, no GI/probes.
-- **Editor:** the launcher is real; a full scene editor (viewport gizmos, inspector, asset browser) is the
-  next milestone, not this one.
+- **Editor:** real but young — no gizmo *dragging* (transform via inspector steppers), no undo/redo,
+  multi-select, rename field or drag-and-drop re-parenting; no 2D workspace, asset-import UI, material
+  editor, animation timeline, or hot reload (STOP → PLAY recompiles the script). One script per project,
+  attached to the scene rather than to single nodes.
 - **Performance:** the CPU rasteriser is a correctness/reference path (≈0.5 s for 1280×720 with 2× SSAA),
   not a 144 Hz renderer. The D3D11 path is the interactive one.
 
-Roadmap in order: AstraScript bytecode compiler + arrays/maps → input & physics bindings → hot reload →
-skeletal skinning + animation blending → native editor viewport → Vulkan backend → point/spot lights +
-shadow cascades → box rotation & joints in physics.
+Roadmap in order: gizmo dragging + undo/redo in the editor → hot reload → AstraScript bytecode compiler and
+arrays/maps → input & physics bindings → skeletal skinning + animation blending → per-node scripts and a
+timeline → Vulkan backend → point/spot lights + shadow cascades → box rotation & joints in physics.
 
 ---
 
@@ -322,19 +360,21 @@ shadow cascades → box rotation & joints in physics.
 
 ```
 native/
-  include/astra/     math, scene, render, image, gltf, json, physics, ui, launcher, gpu, font,
+  include/astra/     math, scene, render, image, gltf, json, physics, ui, launcher, editor, gpu, font,
                      script (AstraScript VM), gameplay (VM ↔ scene bindings), animation (glTF clips)
   src/               engine core, renderers, importers, codecs, physics, UI painter, launcher,
-                     script.cpp, gameplay.cpp, animation.cpp
+                     script.cpp, gameplay.cpp, animation.cpp, editor.cpp
   samples/           orbit.astra, bounce.astra — runnable AstraScript examples
-  app/               main.cpp (CLI), win32_main.cpp (engine shell), launcher_win32.cpp (home screen)
+  app/               main.cpp (CLI), editor_win32.cpp (editor), launcher_win32.cpp (home screen),
+                     win32_main.cpp (viewer shell)
   tests/             self-contained suite + test assets
   assets/            emblem, icons
   CMakeLists.txt     MSVC + gcc builds, ctest targets
   Makefile           dependency-free gcc/clang build
 docs/                launcher + render screenshots, native engine guide, branding, gap analysis
-.github/workflows/   native.yml — Linux + Windows build, tests, frames, GPU, launcher
-                     release.yml — tag v* → Windows zip + Linux tarball → GitHub Release
+installer/           astraforge.iss (Inno Setup), build-deb.sh (Debian package)
+.github/workflows/   native.yml — Linux + Windows build, tests, frames, GPU, launcher, editor
+                     release.yml — tag v* → Windows installer/zip + .deb/tarball → GitHub Release
 ```
 
 Engine guide: [docs/native.md](docs/native.md) · Gap analysis vs Unreal/Unity/Godot:

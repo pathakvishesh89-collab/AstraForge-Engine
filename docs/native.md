@@ -29,6 +29,7 @@ Two render paths share one scene representation:
 | Physics | Rigid bodies (spheres/boxes): gravity, fixed substeps, ground and pair contacts with impulse resolution, restitution, Coulomb-ish friction, resting threshold, energy query. `--drop <seconds>` simulates a drop and renders the result |
 | Animation | glTF clips parsed from accessor data (LINEAR and CUBICSPLINE), sampled by name into node TRS with quaternion slerp (`src/animation.cpp`), `--animate` bakes a time for still frames. No skinning/morph targets/blending |
 | Scripting | **AstraScript** — lexer, recursive-descent parser and tree-walking interpreter (`src/script.cpp`); `GameplayRuntime` (`src/gameplay.cpp`) binds node transforms by name and drives `update(dt)` from the frame loop |
+| Editor | Main screen (`src/editor.cpp`, `app/editor_win32.cpp`): menu bar, toolbar with transform tools and play/pause/stop, scene tree, inspector with transform steppers and material/script sections, real viewport with selection gizmo and orbit/zoom, output + filesystem docks, status bar, `scenes/main.astra.scene` JSON save/load, play mode that runs AstraScript and pipes `print()` into the console |
 | Launcher / UI | Software UI canvas (rounded panels, gradients, glows, embedded 5x7 font, image blits, 2x supersampling), project browser that scans a projects folder, real project creation with a `project.astra` manifest, template cards, mouse + keyboard, Win32 launcher window |
 | Apps | `astraforge` CLI, `astraforge_launcher` (home screen, Windows), `astraforge_shell` (engine window: orbit/zoom, `F5` wireframe, `F6` shadows, `S` saves a PNG, `Esc` quits) |
 | Tests | Self-contained C++ suite (math, primitives, OBJ, PNG encode + decode, JSON/base64, glTF import, texture sampling, multithreaded vs serial equality, rasteriser, depth ordering, shadows, post) — over 72 000 assertions, zero test frameworks |
@@ -74,6 +75,7 @@ ctest --test-dir build-native --output-on-failure
 
 CLI flags: `--out --width --height --scene --obj --gltf/--glb --texture --yaw --pitch --distance
 --ssaa --threads --wireframe --no-shadows --gpu --gpu-fallback --drop --template --home --script --seconds --animate --version
+--editor <png> --editor-project <dir> --editor-select <node> --editor-tool <t> --editor-play --editor-seconds <n>
 --new-project --projects --info`.
 
 Templates: `empty` (bare lit deck), `scene-3d` (geometry, PBR, shadows, sky, bloom) and `physics`
@@ -129,8 +131,10 @@ This is a real renderer and a real asset pipeline, but it is **not** yet Unreal/
    contacts; no rotation/torque, joints, or continuous collision). Scripting is AstraScript only (no
    arrays/maps/closures/`for`, no input/audio bindings, no hot reload; see [scripting](scripting.md)), no
    audio, no input mapping, no scene serialization format of our own.
-4. **Editor.** The launcher is real (templates, project creation, project list, open). `astraforge_shell`
-   is still a viewer: no scene viewport gizmos, inspector or asset browser yet.
+4. **Editor.** The editor main screen is real (scene tree, inspector, viewport, console, play mode, scene
+   JSON save/load), but it has no gizmo *dragging*, no undo/redo, multi-select, rename or drag-and-drop
+   re-parenting, no 2D workspace or asset-import UI, no animation timeline, and no hot reload. See
+   [editor](editor.md).
 5. **Scripting.** AstraScript is shipped and executes in the CLI and the shell (`--script`), but it is a
    tree-walking interpreter with a small standard library. No bytecode compiler, no arrays/maps/closures,
    no `for` loops, no string escapes, no input or audio bindings, no hot reload. See

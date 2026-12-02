@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(astraforge_native VERSION 1.4.0 LANGUAGES CXX)
+project(astraforge_native VERSION 1.5.0 LANGUAGES CXX)
 
 find_package(Threads REQUIRED)
 
@@ -27,6 +27,7 @@ add_library(astra_core STATIC
   src/script.cpp
   src/gameplay.cpp
   src/animation.cpp
+  src/editor.cpp
 )
 target_include_directories(astra_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(astra_core PUBLIC Threads::Threads)
@@ -61,6 +62,11 @@ if(WIN32)
   target_link_libraries(astraforge_launcher PRIVATE user32 gdi32 shell32 ole32)
   set_property(TARGET astraforge_launcher PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+  add_executable(astraforge_editor WIN32 app/editor_win32.cpp)
+  target_link_libraries(astraforge_editor PRIVATE astra_core)
+  target_link_libraries(astraforge_editor PRIVATE user32 gdi32 shell32)
+  set_property(TARGET astraforge_editor PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
   add_executable(astraforge_shell WIN32 app/win32_main.cpp)
   target_link_libraries(astraforge_shell PRIVATE astra_core)
   target_link_libraries(astraforge_shell PRIVATE user32 gdi32 shell32)
@@ -73,5 +79,5 @@ add_test(NAME render_demo COMMAND astraforge --width 640 --height 360 --out ${CM
 
 install(TARGETS astraforge RUNTIME DESTINATION bin)
 if(WIN32)
-  install(TARGETS astraforge_shell astraforge_launcher RUNTIME DESTINATION bin)
+  install(TARGETS astraforge_shell astraforge_launcher astraforge_editor RUNTIME DESTINATION bin)
 endif()

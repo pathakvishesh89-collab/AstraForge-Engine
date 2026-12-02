@@ -69,6 +69,9 @@ class ScriptEngine {
   /** Maximum interpreter steps per `call` (guards against runaway scripts). */
   void setStepBudget(long long budget);
 
+  /** Redirects `print()` output (the editor console uses this; default is stdout). */
+  void setOutput(std::function<void(const std::string&)> output);
+
   /** Built-in maths / print helpers, available in every script. */
   void registerStandardLibrary();
 

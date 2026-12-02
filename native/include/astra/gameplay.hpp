@@ -5,6 +5,7 @@
 // the launcher's projects all go through this one path.
 #pragma once
 
+#include <memory>
 #include <string>
 
 #include "astra/physics.hpp"
@@ -15,7 +16,10 @@ namespace astra {
 
 struct GameplayRuntime {
   ScriptEngine engine;
-  Scene* scene = nullptr;
+  // Bindings capture this shared holder (not `this`), so the runtime can be moved
+  // without leaving the script pointing at a destroyed object.
+  std::shared_ptr<Scene*> sceneHolder = std::make_shared<Scene*>(nullptr);
+  Scene*& scene = *sceneHolder;
   PhysicsWorld* physics = nullptr;
   double time = 0.0;
   long long frame = 0;
@@ -32,6 +36,9 @@ struct GameplayRuntime {
 
   /** Advances by `dt`: updates globals and calls `update(dt)` when present. */
   bool tick(float dt);
+
+  /** Fresh VM + bindings (used for play/stop); keeps the scene pointer. */
+  void reset();
 
  private:
   void bindScene();

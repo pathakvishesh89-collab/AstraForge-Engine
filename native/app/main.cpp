@@ -17,6 +17,7 @@
 #include "astra/gltf.hpp"
 #include "astra/emblem.hpp"
 #include "astra/launcher.hpp"
+#include "astra/editor.hpp"
 #include "astra/gameplay.hpp"
 #include "astra/gpu.hpp"
 #include "astra/physics.hpp"
@@ -25,10 +26,11 @@
 #include "astra/scene.hpp"
 
 using namespace astra;
+namespace fs = std::filesystem;
 
 namespace {
 
-constexpr const char* kEngineVersion = "1.4.0";
+constexpr const char* kEngineVersion = "1.5.0";
 
 struct Options {
   int width = 1600;
@@ -56,6 +58,12 @@ struct Options {
   std::string script;
   float seconds = 3.0f;
   float animateTime = -1.0f;
+  std::string editorOut;
+  std::string editorProject;
+  std::string editorSelect;
+  std::string editorTool;
+  bool editorPlay = false;
+  float editorSeconds = 0.0f;
 };
 
 void usage() {
@@ -80,6 +88,12 @@ void usage() {
             << "  --new-project <name>  create a project folder from --template, then exit\n"
             << "  --projects <dir>      projects folder (default ~/AstraForge Projects)\n"
             << "  --version             print the engine version\n"
+            << "  --editor <out.png>    render the editor main screen (scene, inspector, viewport, output)\n"
+            << "  --editor-project <dir> project folder the editor opens (default: projects root)\n"
+            << "  --editor-select <node> select a node by name before rendering\n"
+            << "  --editor-tool <t>     select|move|rotate|scale toolbar state\n"
+            << "  --editor-play         press PLAY (runs the project's AstraScript) before rendering\n"
+            << "  --editor-seconds <n>  simulated play seconds (default 1)\n"
             << "  --animate <seconds>   sample glTF animation clip(s) at this time before rendering\n"
             << "  --script <file.astra> run an AstraScript gameplay script before rendering\n"
             << "  --seconds <n>         simulated seconds for --script (default 3)\n"
@@ -121,6 +135,15 @@ bool parseArgs(int argc, char** argv, Options& options) {
       std::printf("AstraForge Engine %s (native)\n", kEngineVersion);
       return 0;
     }
+    else if (arg == "--editor") options.editorOut = next("--editor");
+    else if (arg == "--editor-project") options.editorProject = next("--editor-project");
+    else if (arg == "--editor-select") options.editorSelect = next("--editor-select");
+    else if (arg == "--editor-tool") options.editorTool = next("--editor-tool");
+    else if (arg == "--editor-play") {
+      options.editorPlay = true;
+      options.editorSeconds = 1.0f;
+    }
+    else if (arg == "--editor-seconds") options.editorSeconds = static_cast<float>(std::atof(next("--editor-seconds").c_str()));
     else if (arg == "--animate") options.animateTime = static_cast<float>(std::atof(next("--animate").c_str()));
     else if (arg == "--script") options.script = next("--script");
     else if (arg == "--seconds") options.seconds = static_cast<float>(std::atof(next("--seconds").c_str()));
@@ -300,10 +323,8 @@ Scene buildGltfScene(const std::string& path, float animateTime) {
   if (animateTime >= 0.0f && !imported.clips.empty()) {
     for (const AnimationClip& clip : imported.clips) {
       const AnimationSampleStats stats = sampleAnimation(clip, animateTime, scene);
-      size_t tracks = 0;
-      for (const AnimationTrack& track : clip.tracks) tracks++;
       std::printf("  animation  %s, t=%.2fs, %zu track(s), %zu applied, %zu missing node(s)\n", clip.name.c_str(),
-                  animateTime, tracks, stats.applied, stats.missingNodes);
+                  animateTime, clip.tracks.size(), stats.applied, stats.missingNodes);
     }
   }
 
@@ -329,9 +350,65 @@ Scene buildGltfScene(const std::string& path, float animateTime) {
 
 }  // namespace
 
+namespace {
+
+int runEditorPreview(const Options& options) {
+  std::string projectDir = options.editorProject;
+  if (projectDir.empty()) projectDir = fs::path(defaultProjectsRoot()) / "EDITOR DEMO";
+  std::error_code code;
+  fs::create_directories(projectDir, code);
+
+  EditorState state = makeEditorState(projectDir);
+  if (!options.editorSelect.empty() && !selectNodeByName(state, options.editorSelect)) {
+    std::printf("  note       no node named '%s'\n", options.editorSelect.c_str());
+  }
+  if (!options.editorTool.empty()) {
+    const std::string tool = options.editorTool;
+    state.tool = tool == "select"   ? EditorTool::Select
+                 : tool == "rotate" ? EditorTool::Rotate
+                 : tool == "scale"  ? EditorTool::Scale
+                                    : EditorTool::Move;
+  }
+  const int width = options.width > 0 ? options.width : 1600;
+  const int height = options.height > 0 ? options.height : 900;
+  const int supersample = std::max(1, options.ssaa);
+  const EditorLayout layout = editorLayout(width, height, static_cast<int>(flattenScene(state.scene).size()));
+
+  if (options.editorPlay) {
+    playScene(state);
+    const float dt = 1.0f / 60.0f;
+    const int steps = std::max(1, static_cast<int>(options.editorSeconds / dt));
+    for (int i = 0; i < steps; i++) editorTick(state, dt);
+  }
+
+  Image frame;
+  renderViewport(state, frame, layout.viewport.w, layout.viewport.h,
+                 RenderOptions{true, 1024, false, std::max(1, options.threads)});
+
+  Canvas canvas(width * supersample, height * supersample);
+  drawEditor(canvas, state, &frame, supersample);
+  if (!canvas.writePng(options.editorOut, supersample)) {
+    std::fprintf(stderr, "could not write %s\n", options.editorOut.c_str());
+    return 6;
+  }
+  std::printf("  editor     %dx%d -> %s\n", width, height, options.editorOut.c_str());
+  std::printf("  project    %s (%zu nodes, %zu materials)\n", projectDir.c_str(),
+              flattenScene(state.scene).size(), state.scene.materials.size());
+  std::printf("  viewport   %dx%d, CPU %.1f ms, tool %s\n", layout.viewport.w, layout.viewport.h, state.frameMs,
+              options.editorTool.empty() ? "move" : options.editorTool.c_str());
+  std::printf("  play       %s, %.2f s, %lld frames, script %s\n", state.playing ? "on" : "off", state.playTime,
+              state.playFrames, state.scriptLoaded ? "loaded" : "none");
+  for (const std::string& line : state.log) std::printf("  output     %s\n", line.c_str());
+  return 0;
+}
+
+}  // namespace
+
 int main(int argc, char** argv) {
   Options options;
   if (!parseArgs(argc, argv, options)) return 2;
+
+  if (!options.editorOut.empty()) return runEditorPreview(options);
 
   if (options.info) {
     const GpuInfo gpuInfo = gpuProbe();

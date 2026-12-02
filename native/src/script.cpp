@@ -891,6 +891,7 @@ double ScriptValue::asNumber() const { return type == ScriptType::Number ? numbe
 // ---------------------------------------------------------------------------
 
 struct ScriptEngine::Impl {
+  std::function<void(const std::string&)> output;
   std::vector<std::unique_ptr<Stmt>> program;
   std::unique_ptr<Interpreter> interpreter;
   std::map<std::string, ScriptNative> pendingNatives;
@@ -973,6 +974,8 @@ std::vector<std::string> ScriptEngine::functionNames() const {
   return names;
 }
 
+void ScriptEngine::setOutput(std::function<void(const std::string&)> output) { impl_->output = std::move(output); }
+
 void ScriptEngine::registerStandardLibrary() {
   auto requireNumber = [](const std::vector<ScriptValue>& args, size_t index, const char* name) {
     if (index >= args.size() || args[index].type != ScriptType::Number) {
@@ -981,13 +984,17 @@ void ScriptEngine::registerStandardLibrary() {
     return args[index].number;
   };
 
-  bind("print", [](const std::vector<ScriptValue>& args, ScriptCallContext&) {
+  bind("print", [this](const std::vector<ScriptValue>& args, ScriptCallContext&) {
     std::string line;
     for (size_t i = 0; i < args.size(); i++) {
       if (i > 0) line += " ";
       line += args[i].toString();
     }
-    std::printf("%s\n", line.c_str());
+    if (impl_->output) {
+      impl_->output(line);
+    } else {
+      std::printf("%s\n", line.c_str());
+    }
     return ScriptValue{};
   });
   bind("sin", [requireNumber](const std::vector<ScriptValue>& args, ScriptCallContext&) {

@@ -69,10 +69,19 @@ jobs:
           tar -czf "$stage.tar.gz" "$stage"
           ls -lh "$stage.tar.gz"
 
+      - name: Build the Debian package
+        run: |
+          set -euo pipefail
+          chmod +x installer/build-deb.sh
+          INSTALLER_VERSION="$ASTRA_VERSION" ./installer/build-deb.sh "$ASTRA_VERSION" build-native dist-linux
+          ls -lh dist-linux
+
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux
-          path: AstraForge-*-linux-x64.tar.gz
+          path: |
+            AstraForge-*-linux-x64.tar.gz
+            dist-linux/*.deb
           if-no-files-found: error
 
   windows:
@@ -108,7 +117,7 @@ jobs:
         run: |
           $stage = "AstraForge-$env:ASTRA_VERSION-windows-x64"
           New-Item -ItemType Directory -Force -Path "$stage\bin", "$stage\samples", "$stage\docs" | Out-Null
-          Copy-Item build-native\Release\astraforge.exe, build-native\Release\astraforge_shell.exe, build-native\Release\astraforge_launcher.exe, build-native\Release\astra_tests.exe "$stage\bin\"
+          Copy-Item build-native\Release\astraforge.exe, build-native\Release\astraforge_shell.exe, build-native\Release\astraforge_launcher.exe, build-native\Release\astraforge_editor.exe, build-native\Release\astra_tests.exe "$stage\bin\"
           Copy-Item native\assets\astraforge.ico "$stage\bin\"
           Copy-Item native\samples\*.astra "$stage\samples\"
           Copy-Item docs\scripting.md, docs\native.md "$stage\docs\"
@@ -129,10 +138,25 @@ jobs:
           Compress-Archive -Path $stage -DestinationPath "$stage.zip"
           Get-Item "$stage.zip" | Select-Object Name, Length
 
+      - name: Build the Windows installer (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y | Out-Null
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC not found" }
+          $stage = "AstraForge-$env:ASTRA_VERSION-windows-x64"
+          & $iscc "/DMyAppVersion=$($env:ASTRA_VERSION.TrimStart('v'))" "/DStageDir=$PWD\$stage" installer\astraforge.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Get-ChildItem installer\Output\*.exe | ForEach-Object { Copy-Item $_.FullName dist\ }
+          Get-ChildItem dist\*.exe | Select-Object Name, Length
+
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows
-          path: AstraForge-*-windows-x64.zip
+          path: |
+            AstraForge-*-windows-x64.zip
+            dist/*.exe
           if-no-files-found: error
 
   publish:
@@ -166,16 +190,23 @@ jobs:
 
             | Download | What is inside |
             | --- | --- |
-            | `AstraForge-${{ env.ASTRA_VERSION }}-windows-x64.zip` | `astraforge_launcher.exe`, `astraforge_shell.exe`, `astraforge.exe`, `astra_tests.exe`, samples |
-            | `AstraForge-${{ env.ASTRA_VERSION }}-linux-x64.tar.gz` | `bin/astraforge`, `bin/astra_tests`, samples |
+            | `AstraForgeSetup-${{ env.ASTRA_VERSION }}.exe` | **Windows installer** — Start-menu + desktop shortcuts, uninstaller |
+            | `AstraForge-${{ env.ASTRA_VERSION }}-windows-x64.zip` | portable: `astraforge_launcher.exe`, `astraforge_editor.exe`, `astraforge_shell.exe`, `astraforge.exe`, `astra_tests.exe`, samples |
+            | `astraforge_${{ env.ASTRA_VERSION }}_amd64.deb` | **Debian/Ubuntu package** (`apt install ./…deb`) |
+            | `AstraForge-${{ env.ASTRA_VERSION }}-linux-x64.tar.gz` | portable: `bin/astraforge`, `bin/astra_tests`, samples |
 
             ## Install
 
-            **Windows:** unzip anywhere and run `bin\astraforge_launcher.exe`. No installer, no
-            runtime to install — the engine is a self-contained executable (MSVC runtime DLLs are
-            the only dependency, and they ship with Windows 10/11).
+            **Windows (installer):** run `AstraForgeSetup-${{ env.ASTRA_VERSION }}.exe`, then launch
+            **AstraForge Engine** from the Start menu. It installs the launcher, the editor, the CLI and
+            the samples, with an uninstaller in Apps & features.
 
-            **Linux:** `tar xzf AstraForge-*-linux-x64.tar.gz && cd AstraForge-*` then `./bin/astraforge --help`.
+            **Windows (portable):** unzip anywhere and run `bin\astraforge_launcher.exe`, or
+            `bin\astraforge_editor.exe` for the editor directly.
+
+            **Linux:** `sudo apt install ./astraforge_${{ env.ASTRA_VERSION }}_amd64.deb` (installs
+            `/usr/bin/astraforge`), or `tar xzf AstraForge-*-linux-x64.tar.gz && cd AstraForge-*` and
+            `./bin/astraforge --help`.
 
             Verify the download with `SHA256SUMS.txt`.
 
@@ -189,4 +220,6 @@ jobs:
           files: |
             dist/**/*.zip
             dist/**/*.tar.gz
+            dist/**/*.deb
+            dist/**/*.exe
             dist/SHA256SUMS.txt
