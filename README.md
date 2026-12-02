@@ -13,7 +13,7 @@ Every subsystem in this repository is written here, compiled here, and verified 
 ![Renderer](https://img.shields.io/badge/renderer-CPU%20%2B%20D3D11-38d9ff?style=for-the-badge)
 ![Tests](https://img.shields.io/badge/tests-72k%20assertions%2C%200%20failures-36d399?style=for-the-badge)
 ![CI](https://img.shields.io/badge/CI-Linux%20%2B%20Windows-6f5cff?style=for-the-badge)
-![License](https://img.shields.io/badge/license-AstraForge%20custom-9aa6c4?style=for-the-badge)
+![License](https://img.shields.io/badge/license-AstraForge%20Engine-9aa6c4?style=for-the-badge)
 
 </div>
 
