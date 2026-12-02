@@ -7,3 +7,11 @@ coverage/
 .vite/
 .arena/
 *.log
+
+# Native build outputs
+native/build/
+native/build-native/
+build-native/
+astraforge-frame.png
+frame.png
+astraforge-native.png

@@ -1,0 +1,54 @@
+cmake_minimum_required(VERSION 3.20)
+project(astraforge_native VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
+add_library(astra_core STATIC
+  src/scene.cpp
+  src/render.cpp
+  src/image.cpp
+)
+target_include_directories(astra_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+if(MSVC)
+  add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+  target_compile_options(astra_core PRIVATE /W4 /permissive- /EHsc)
+  # Static CRT so the shipped .exe runs without the VC++ redistributable.
+  set_property(TARGET astra_core PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+else()
+  target_compile_options(astra_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_executable(astraforge app/main.cpp)
+target_link_libraries(astraforge PRIVATE astra_core)
+if(MSVC)
+  set_property(TARGET astraforge PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
+add_executable(astra_tests tests/tests.cpp)
+target_link_libraries(astra_tests PRIVATE astra_core)
+if(MSVC)
+  set_property(TARGET astra_tests PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
+if(WIN32)
+  add_executable(astraforge_shell WIN32 app/win32_main.cpp)
+  target_link_libraries(astraforge_shell PRIVATE astra_core)
+  target_link_libraries(astraforge_shell PRIVATE user32 gdi32)
+  set_property(TARGET astraforge_shell PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
+enable_testing()
+add_test(NAME unit_tests COMMAND astra_tests)
+add_test(NAME render_demo COMMAND astraforge --width 640 --height 360 --out ${CMAKE_CURRENT_BINARY_DIR}/demo-frame.png)
+
+install(TARGETS astraforge RUNTIME DESTINATION bin)
+if(WIN32)
+  install(TARGETS astraforge_shell RUNTIME DESTINATION bin)
+endif()

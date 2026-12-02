@@ -1,0 +1,111 @@
+name: Native engine
+
+# Builds the C++ engine on Linux and Windows, runs the unit tests and renders a
+# frame with the software rasterizer, so every push proves the native core
+# compiles, passes tests and produces an image.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'native/**'
+      - '.github/workflows/native.yml'
+  pull_request:
+    paths:
+      - 'native/**'
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: Linux (gcc, C++20)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S native -B build-native -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build-native --parallel
+
+      - name: Unit tests
+        run: ctest --test-dir build-native --output-on-failure
+
+      - name: Render a frame with the CPU rasterizer
+        run: ./build-native/astraforge --width 1600 --height 900 --ssaa 2 --out astraforge-frame.png
+
+      - name: Verify the frame is a real PNG
+        run: |
+          python3 - <<'PY'
+          import struct
+          data = open('astraforge-frame.png', 'rb').read()
+          assert data[:8] == b'\x89PNG\r\n\x1a\n', 'missing PNG signature'
+          width, height = struct.unpack('>II', data[16:24])
+          assert (width, height) == (1600, 900), (width, height)
+          assert len(data) > 200_000, len(data)
+          print(f'frame OK: {width}x{height}, {len(data)} bytes')
+          PY
+
+      - name: Upload rendered frame
+        uses: actions/upload-artifact@v4
+        with:
+          name: astraforge-native-frame
+          path: astraforge-frame.png
+          retention-days: 30
+
+      - name: Upload Linux binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: astraforge-native-linux-x64
+          path: |
+            build-native/astraforge
+            build-native/astra_tests
+          retention-days: 30
+
+  windows:
+    name: Windows (MSVC, x64)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S native -B build-native -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build (CLI, tests, Win32 shell)
+        run: cmake --build build-native --config Release --parallel
+
+      - name: Unit tests
+        run: ctest --test-dir build-native -C Release --output-on-failure
+
+      - name: Render a frame
+        run: |
+          & .\build-native\Release\astraforge.exe --width 1280 --height 720 --out frame.png
+          if (-not (Test-Path frame.png)) { throw 'no frame written' }
+          $bytes = [System.IO.File]::ReadAllBytes('frame.png')[0..7]
+          if ($bytes[0] -ne 0x89 -or $bytes[1] -ne 0x50) { throw 'not a PNG' }
+          Write-Host "frame.png: $((Get-Item frame.png).Length) bytes"
+        shell: pwsh
+
+      - name: Verify executables are real PE binaries
+        shell: pwsh
+        run: |
+          foreach ($name in @('astraforge.exe', 'astra_tests.exe', 'astraforge_shell.exe')) {
+            $path = "build-native/Release/$name"
+            if (-not (Test-Path $path)) { throw "$name missing" }
+            $head = [System.IO.File]::ReadAllBytes($path)[0..1]
+            if ($head[0] -ne 0x4D -or $head[1] -ne 0x5A) { throw "$name is not MZ/PE" }
+            Write-Host "$name OK ($([math]::Round((Get-Item $path).Length / 1KB, 1)) KB)"
+          }
+
+      - name: Upload Windows executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: astraforge-native-windows-x64
+          path: |
+            build-native/Release/astraforge.exe
+            build-native/Release/astraforge_shell.exe
+            build-native/Release/astra_tests.exe
+            frame.png
+          retention-days: 30

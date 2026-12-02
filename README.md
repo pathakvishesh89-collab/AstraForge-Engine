@@ -6,6 +6,25 @@ AstraForge ships a physically based renderer (procedural sky, cascaded shadow ma
 
 ![editor](docs/editor.svg)
 
+## Two engines in this repository
+
+| | Stack | Status |
+| --- | --- | --- |
+| **AstraForge Editor** | TypeScript + WebGL2 + Electron | Shipped: Windows `.exe`, glTF import, 67 tests |
+| **AstraForge Native** | C++20, zero dependencies | Milestone 1: software rasterizer, OBJ import, Win32 shell, CI-rendered frames |
+
+The native core is where the real-engine path starts — no browser, no JavaScript. It currently
+renders with a CPU rasterizer (verifiable on any machine, which is why it exists before a GPU
+backend) and ships a native Win32 window on Windows.
+
+![native render](docs/native-render.jpg)
+
+```bash
+cd native && make test && make render    # gcc/clang, no cmake, no dependencies
+```
+
+Details: [native engine](docs/native.md) · [gap analysis vs Unreal/Unity/Godot](docs/engine-gap-analysis.md).
+
 ## Download (Windows)
 
 **[⬇ Download the latest AstraForge Engine release — Windows x64](https://github.com/pathakvishesh89-collab/AstraForge-Engine/releases/latest)**
@@ -64,7 +83,8 @@ Details: [docs/desktop.md](docs/desktop.md).
 | Scripting | Plain `defaults` + lifecycle functions compiled at runtime with `new Function`, per-instance closure state, inspector-exposed props, hot reload, error isolation |
 | Editor | Hierarchy with drag-reparenting and visibility, inspector with schema-driven widgets and undo/redo, viewport with orbit/fly camera, click picking, translate/rotate/scale gizmos and snapping, asset browser, log console, live profiler, application menus, native scene I/O, keyboard shortcuts |
 | Desktop | Electron host with native dialogs, menus, window persistence, installer/portable builds and a tag-driven release pipeline |
-| Tooling | TypeScript strict, Vite dev/build, Vitest suite (60 tests incl. a jsdom boot smoke test), content exporter, electron-builder packaging |
+| Tooling | TypeScript strict, Vite dev/build, Vitest suite (67 tests incl. a jsdom boot smoke test), content exporter, electron-builder packaging |
+| Native core | C++20, dependency-free: software rasterizer with shadow map/PCF/GGX/ACES/SSAA, OBJ import, PNG encoder, Win32 window shell, gcc + MSVC CI |
 
 ## Quick start (browser)
 
@@ -118,6 +138,7 @@ packages/runtime    Engine: fixed-step loop, play/edit lifecycle, scene mounting
 content             "Astra Foundry" demo scene, materials, animations and scripts
 apps/editor         the editor application (DOM/SVG UI, no framework)
 desktop             Electron main/preload, icons and electron-builder configuration
+native              C++20 engine core: math, scene, OBJ, software rasterizer, PNG, Win32 shell
 scripts             content exporter, desktop dev launcher
 tests               maths, world, physics, scripting, animation, glTF, editor and boot tests
 .github/workflows   CI + tag-driven Windows/Linux desktop packaging

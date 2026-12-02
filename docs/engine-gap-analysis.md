@@ -138,7 +138,11 @@ Realistically: a small team, multiple years. Nothing in this repository pretends
 
 ## 8. What has been done, and the order of what comes next
 
-**Done (1.0–1.1):** engine core (ECS, transforms, scene format), forward PBR renderer with shadow
+**Done (native, milestone 1):** C++20 engine core, software rasterizer (near-plane clipping,
+perspective-correct interpolation, PCF shadow map, GGX + sky reflection, ACES, SSAA), OBJ import,
+scratch-built PNG writer, Win32 window shell, gcc/MSVC CI that renders and verifies a frame.
+
+**Done (editor, 1.0–1.1):** engine core (ECS, transforms, scene format), forward PBR renderer with shadow
 map, bloom, ACES, FXAA, procedural sky, height fog, grid; rigid-body physics; keyframe animation;
 spatial audio with synthesis; input; JavaScript scripting VM with hot reload; full editor
 (hierarchy, inspector, gizmos, picking, asset browser, console, profiler, undo); desktop `.exe`
@@ -153,7 +157,7 @@ packaging with native menus/dialogs; CI that packages and headlessly boots the a
 | M3 — Renderer depth | WebGPU backend with compute: clustered lights, TAA, SSAO/SSR, volumetrics, GPU particles, point/spot shadows, LOD + instancing, GPU timings | Turns "looks decent" into "looks modern" |
 | M4 — Editor depth | Prefabs/instancing, material graph, animation timeline, terrain, UI builder, navmesh bake, build/export settings | Makes the editor feel complete instead of a viewer |
 | M5 — Runtime and platforms | Standalone player export (Windows/Linux/Web), asset cooker, C#-style scripting or embedded Lua/QuickJS, networking | Turns the editor into a tool that ships games |
-| M6 — Native core | C++/Rust core with Vulkan/DX12 backends, shared scene format | The only route to console-class performance |
+| M6 — Native core | C++/Rust core with Vulkan/DX12 backends, shared scene format | The only route to console-class performance. **Started**: `native/` ships a dependency-free C++20 core with a software rasterizer, OBJ import, PNG output and a Win32 shell — see [native engine](native.md) |
 
 ## 9. The native question, answered directly
 
