@@ -25,6 +25,7 @@ Two render paths share one scene representation:
 | Images | **PNG decoder written from scratch**: DEFLATE inflater (stored, fixed and dynamic Huffman blocks), PNG filters 0–4, colour types 0/2/4/6, bit depths 1–16 (no interlacing). Plus the original PNG encoder (CRC32, Adler-32, stored deflate). Bilinear sampling with wrap addressing |
 | CPU renderer | HDR software rasteriser: near-plane clipping, backface culling, perspective-correct interpolation, depth buffer, shadow map with 3×3 PCF, GGX specular + Lambert diffuse, sampler-based albedo textures (sRGB→linear), hemisphere ambient, Fresnel sky reflection, distance fog, procedural sky with sun, **bloom**, ACES tone mapping, saturation/contrast/vignette, gamma encode, up to 3× SSAA, **multithreaded by screen bands** |
 | GPU renderer | **Direct3D 11**: runtime-compiled HLSL (GGX, PCF shadow map, sky, fog, textures), offscreen HDR render target, depth-only shadow pass, readback → same tone-mapping/post path as the CPU renderer. Falls back to WARP when there is no hardware device, so it renders headless in CI |
+| Physics | Rigid bodies (spheres/boxes): gravity, fixed substeps, ground and pair contacts with impulse resolution, restitution, Coulomb-ish friction, resting threshold, energy query. `--drop <seconds>` simulates a drop and renders the result |
 | Apps | `astraforge` CLI and `astraforge_shell` (native Win32 window: orbit/zoom, `F5` wireframe, `F6` shadows, `S` saves a PNG, `Esc` quits) |
 | Tests | Self-contained C++ suite (math, primitives, OBJ, PNG encode + decode, JSON/base64, glTF import, texture sampling, multithreaded vs serial equality, rasteriser, depth ordering, shadows, post) — over 72 000 assertions, zero test frameworks |
 | Build | `Makefile` (gcc/clang) and `CMakeLists.txt` (MSVC + gcc, static CRT on Windows, ctest targets) |
@@ -58,7 +59,7 @@ ctest --test-dir build-native --output-on-failure
 ```
 
 CLI flags: `--out --width --height --scene --obj --gltf/--glb --texture --yaw --pitch --distance
---ssaa --threads --wireframe --no-shadows --gpu --gpu-fallback --info`.
+--ssaa --threads --wireframe --no-shadows --gpu --gpu-fallback --drop --info`.
 
 ## Pipeline
 
@@ -84,7 +85,8 @@ shadows into the framed shadows in the render above.
   primitive winding and bounds, OBJ triangulation, PNG CRC/Adler/header, **PNG round-trip through the
   encoder *and* decoder with zero pixel mismatches**, JSON/base64 parsing, glTF import counts and
   texture binding, texture sampling changing shaded pixels, multithreaded rendering being
-  **bit-identical** to single-threaded, depth ordering, shadow darkening, post-processing range.
+  **bit-identical** to single-threaded, rigid-body free fall, resting and stacking in the physics
+  solver, depth ordering, shadow darkening, post-processing range.
 - The decoder was additionally checked against images produced by ImageMagick (dynamic Huffman,
   4-bit greyscale palette-free, filters): **0 mismatching pixels** compared to ImageMagick's own raw
   output.
@@ -104,8 +106,9 @@ This is a real renderer and a real asset pipeline, but it is **not** yet Unreal/
 2. **Import coverage.** glTF 2.0 (static meshes, materials, base-colour textures) and OBJ. No
    FBX/USD/Blender files, no JPEG/KTX2/Basis textures yet, no glTF animations/skins/morph targets
    (they are counted and reported, not played), no tangents/normal maps.
-3. **Runtime systems.** No physics solver, no scripting/behaviour layer, no audio, no input mapping,
-   no scene serialization format of our own.
+3. **Runtime systems.** Physics is present but minimal (sphere/box bodies, gravity, ground and pair
+   contacts; no rotation/torque, joints, or continuous collision). No scripting/behaviour layer, no
+   audio, no input mapping, no scene serialization format of our own.
 4. **Editor.** `astraforge_shell` is a viewer, not an editor. The DOM editor remains the authoring
    tool until a native one exists.
 5. **Animation.** No skeletal or morph animation, no animation state machine, no timeline.

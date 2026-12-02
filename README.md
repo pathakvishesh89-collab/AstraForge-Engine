@@ -15,7 +15,7 @@ Brand assets live in [`docs/branding/`](docs/branding/) (`astraforge-engine-logo
 | | Stack | Status |
 | --- | --- | --- |
 | **AstraForge Editor** | TypeScript + WebGL2 + Electron | Shipped: Windows `.exe`, glTF import, 67 tests |
-| **AstraForge Native** | C++20, zero dependencies | Software rasterizer + Direct3D 11, glTF/GLB and OBJ import, PBR + textures, shadows, bloom, multithreaded, Win32 shell |
+| **AstraForge Native** | C++20, zero dependencies | Software rasterizer + Direct3D 11, glTF/GLB and OBJ import, PBR + textures, shadows, bloom, multithreaded, rigid-body physics, Win32 shell |
 
 The native core is where the real-engine path starts — no browser, no JavaScript, no third-party
 engine or math library. It renders textured, PBR-lit, shadowed frames through either a
@@ -90,7 +90,7 @@ Details: [docs/desktop.md](docs/desktop.md).
 | Editor | Hierarchy with drag-reparenting and visibility, inspector with schema-driven widgets and undo/redo, viewport with orbit/fly camera, click picking, translate/rotate/scale gizmos and snapping, asset browser, log console, live profiler, application menus, native scene I/O, keyboard shortcuts |
 | Desktop | Electron host with native dialogs, menus, window persistence, installer/portable builds and a tag-driven release pipeline |
 | Tooling | TypeScript strict, Vite dev/build, Vitest suite (67 tests incl. a jsdom boot smoke test), content exporter, electron-builder packaging |
-| Native core | C++20, dependency-free: software rasterizer with shadow map/PCF/GGX/bloom/ACES/SSAA and band-parallel threading, Direct3D 11 backend (hardware + WARP), glTF/GLB + OBJ import, PNG encoder **and** decoder (inflate), JSON parser, Win32 window shell, gcc + MSVC CI |
+| Native core | C++20, dependency-free: software rasterizer with shadow map/PCF/GGX/bloom/ACES/SSAA and band-parallel threading, Direct3D 11 backend (hardware + WARP), glTF/GLB + OBJ import, PNG encoder **and** decoder (inflate), JSON parser, rigid-body physics, Win32 window shell, gcc + MSVC CI |
 
 ## Quick start (browser)
 

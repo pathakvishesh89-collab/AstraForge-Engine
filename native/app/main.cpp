@@ -15,6 +15,7 @@
 
 #include "astra/gltf.hpp"
 #include "astra/gpu.hpp"
+#include "astra/physics.hpp"
 #include "astra/image.hpp"
 #include "astra/render.hpp"
 #include "astra/scene.hpp"
@@ -41,6 +42,7 @@ struct Options {
   int threads = 0;
   bool gpu = false;
   bool gpuFallback = false;
+  float simulate = 0.0f;
 };
 
 void usage() {
@@ -59,6 +61,7 @@ void usage() {
             << "  --threads <n>         rasteriser worker threads (0 = auto)\n"
             << "  --gpu                 render with Direct3D 11 (fails if no device is available)\n"
             << "  --gpu-fallback        allow the CPU rasteriser when --gpu is unavailable\n"
+            << "  --drop <seconds>      simulate rigid bodies falling onto the deck, then render\n"
             << "  --wireframe           draw triangle edges\n"
             << "  --no-shadows          disable the shadow map\n"
             << "  --info                print engine/capability information and exit\n";
@@ -88,6 +91,7 @@ bool parseArgs(int argc, char** argv, Options& options) {
     else if (arg == "--threads") options.threads = std::atoi(next("--threads").c_str());
     else if (arg == "--gpu") options.gpu = true;
     else if (arg == "--gpu-fallback") options.gpuFallback = true;
+    else if (arg == "--drop") options.simulate = static_cast<float>(std::atof(next("--drop").c_str()));
     else if (arg == "--wireframe") options.wireframe = true;
     else if (arg == "--no-shadows") options.shadows = false;
     else if (arg == "--info") options.info = true;
@@ -198,6 +202,47 @@ Scene buildObjScene(const std::string& path) {
   return scene;
 }
 
+void addDropDemo(Scene& scene, float seconds) {
+  PhysicsWorld world;
+  world.settings.groundY = 0.0f;
+  world.settings.substeps = 4;
+
+  const int sphereMesh = scene.addMesh(makeSphere(1.0f, 40, 20));
+  const int chrome = scene.addMaterial(Material{"Chrome", Vec3{0.88f, 0.89f, 0.93f}, 1.0f, 0.16f});
+  const int copper = scene.addMaterial(Material{"Copper", Vec3{0.95f, 0.52f, 0.28f}, 1.0f, 0.26f});
+  const int rubberBall = scene.addMaterial(Material{"Rubber", Vec3{0.16f, 0.42f, 0.62f}, 0.0f, 0.7f});
+  const int materials[3] = {chrome, copper, rubberBall};
+
+  Node& group = scene.addRoot("Physics Drop");
+  for (int i = 0; i < 6; i++) {
+    RigidBody body;
+    body.shape = RigidBody::Shape::Sphere;
+    body.radius = 0.38f + 0.05f * static_cast<float>(i % 3);
+    body.mass = 0.6f + 0.3f * static_cast<float>(i);
+    body.restitution = 0.32f;
+    body.friction = 0.45f;
+    const float angle = static_cast<float>(i) * 1.05f;
+    body.position = {std::cos(angle) * 1.6f + 1.2f, 5.1f + 0.55f * static_cast<float>(i), std::sin(angle) * 1.6f};
+    body.node = world.addBody(body);
+  }
+  const float dt = 1.0f / 120.0f;
+  const int steps = static_cast<int>(std::max(seconds, 0.0f) / dt);
+  for (int i = 0; i < steps; i++) world.step(dt);
+
+  for (int i = 0; i < static_cast<int>(world.bodies.size()); i++) {
+    const RigidBody& body = world.bodies[static_cast<size_t>(i)];
+    Node ball;
+    ball.name = "Ball " + std::to_string(i + 1);
+    ball.mesh = sphereMesh;
+    ball.material = materials[i % 3];
+    ball.transform.position = body.position;
+    ball.transform.scale = Vec3{body.radius, body.radius, body.radius};
+    group.children.push_back(ball);
+  }
+  std::printf("  physics    %zu bodies, %.2f s simulated, kinetic energy %.3f, %s\n", world.bodies.size(), seconds,
+              world.kineticEnergy(), world.allResting(0.0f) ? "resting" : "moving");
+}
+
 Scene buildGltfScene(const std::string& path) {
   GltfImportResult imported = loadGltfFile(path);
   if (!imported.ok) {
@@ -267,6 +312,7 @@ int main(int argc, char** argv) {
   Scene scene = !options.gltf.empty() ? buildGltfScene(options.gltf)
                 : !options.obj.empty() ? buildObjScene(options.obj)
                                        : buildForgeScene();
+  if (options.simulate > 0.0f) addDropDemo(scene, options.simulate);
   if (!options.texture.empty()) {
     std::string error;
     Image image = loadPng(options.texture, &error);

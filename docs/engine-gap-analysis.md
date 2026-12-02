@@ -170,8 +170,9 @@ it is checked by CI on two platforms:
 - CI builds it with gcc and MSVC, runs ~72 000 assertions, imports a glTF asset, renders a frame with
   the CPU rasterizer, and renders another frame through **Direct3D 11 on WARP** — so the GPU path is
   executed, not merely compiled.
-- What it still is not: Vulkan/D3D12, skeletal animation, physics, scripting, audio, a native editor,
-  or console-class performance. Those are listed honestly in [native engine](native.md).
+- What it still is not: Vulkan/D3D12, skeletal animation, a full physics engine (only sphere/box
+  rigid bodies with contacts), scripting, audio, a native editor, or console-class performance.
+  Those are listed honestly in [native engine](native.md).
 
 The TS/WebGL2 engine remains shipped as the editor application; the native core is the path that
 replaces it, and it is no longer a promise — it has builds, tests and frames behind it.

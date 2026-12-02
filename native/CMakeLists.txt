@@ -19,6 +19,7 @@ add_library(astra_core STATIC
   src/json.cpp
   src/gltf.cpp
   src/gpu_d3d11.cpp
+  src/physics.cpp
 )
 target_include_directories(astra_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(astra_core PUBLIC Threads::Threads)

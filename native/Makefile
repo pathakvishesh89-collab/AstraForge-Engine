@@ -3,7 +3,7 @@ CXX ?= g++
 CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra -pthread
 INCLUDES := -Iinclude
 BUILD := build
-CORE := src/scene.cpp src/render.cpp src/image.cpp src/png_decode.cpp src/json.cpp src/gltf.cpp src/gpu_d3d11.cpp
+CORE := src/scene.cpp src/render.cpp src/image.cpp src/png_decode.cpp src/json.cpp src/gltf.cpp src/gpu_d3d11.cpp src/physics.cpp
 
 .PHONY: all test render clean
 

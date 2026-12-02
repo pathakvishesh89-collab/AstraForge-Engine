@@ -8,6 +8,7 @@
 #include "astra/gltf.hpp"
 #include "astra/image.hpp"
 #include "astra/json.hpp"
+#include "astra/physics.hpp"
 #include "astra/render.hpp"
 #include "astra/scene.hpp"
 
@@ -471,6 +472,72 @@ void testThreads() {
   CHECK(differing == 0);
 }
 
+void testPhysics() {
+  std::printf("physics\n");
+  PhysicsWorld world;
+  world.settings.groundY = 0.0f;
+  world.settings.substeps = 3;
+
+  RigidBody ball;
+  ball.shape = RigidBody::Shape::Sphere;
+  ball.radius = 0.5f;
+  ball.position = {0.0f, 6.0f, 0.0f};
+  ball.restitution = 0.2f;
+  world.addBody(ball);
+
+  RigidBody box;
+  box.shape = RigidBody::Shape::Box;
+  box.halfExtents = {0.5f, 0.5f, 0.5f};
+  box.position = {3.0f, 4.0f, 0.0f};
+  box.restitution = 0.0f;
+  world.addBody(box);
+
+  const float startEnergy = world.kineticEnergy();
+  CHECK_NEAR(startEnergy, 0.0, 1e-6);
+
+  float previousHeight = world.bodies[0].position.y;
+  bool fell = true;
+  for (int i = 0; i < 600; i++) {
+    world.step(1.0f / 60.0f);
+    // Free fall must be monotonic until the first landing (bounces come later).
+    if (i < 30 && world.bodies[0].position.y > previousHeight + 1e-3f) fell = false;
+    previousHeight = world.bodies[0].position.y;
+  }
+  CHECK(fell);
+  CHECK(world.bodies[0].touchesGround(0.0f));
+  CHECK_NEAR(world.bodies[0].position.y, 0.5f, 0.08);
+  CHECK_NEAR(world.bodies[1].position.y, 0.5f, 0.12);
+  CHECK(world.allResting(0.0f));
+  CHECK(world.kineticEnergy() < 0.5f);
+
+  // Dropping from higher must not tunnel through the floor.
+  PhysicsWorld fast;
+  fast.settings.groundY = 0.0f;
+  RigidBody heavy;
+  heavy.radius = 0.25f;
+  heavy.position = {0.0f, 40.0f, 0.0f};
+  heavy.restitution = 0.0f;
+  fast.addBody(heavy);
+  for (int i = 0; i < 900; i++) fast.step(1.0f / 60.0f);
+  CHECK(fast.bodies[0].lowestPoint() > -0.01f);
+  CHECK_NEAR(fast.bodies[0].position.y, 0.25f, 0.05);
+
+  // Two boxes dropped on the same spot: they must separate, not interpenetrate.
+  PhysicsWorld stack;
+  stack.settings.groundY = 0.0f;
+  for (int i = 0; i < 2; i++) {
+    RigidBody cube;
+    cube.shape = RigidBody::Shape::Box;
+    cube.halfExtents = {0.5f, 0.5f, 0.5f};
+    cube.position = {0.0f, 2.0f + static_cast<float>(i) * 0.2f, 0.0f};
+    cube.restitution = 0.0f;
+    stack.addBody(cube);
+  }
+  for (int i = 0; i < 600; i++) stack.step(1.0f / 60.0f);
+  CHECK(stack.bodies[0].lowestPoint() > -0.02f);
+  CHECK(std::fabs(stack.bodies[1].position.y - stack.bodies[0].position.y) > 0.9f);
+}
+
 }  // namespace
 
 int main() {
@@ -483,6 +550,7 @@ int main() {
   testImageDecode();
   testGltf();
   testThreads();
+  testPhysics();
   testRasterizer();
   testShadowsAndPost();
   testSceneBounds();
