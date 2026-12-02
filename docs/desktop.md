@@ -72,7 +72,8 @@ Because the engine has zero runtime dependencies, the asar contains only the bui
 1. `npm ci`, `npm run typecheck`, `npm test`, `npm run build` — a red test suite blocks packaging.
 2. `electron-builder --win nsis portable --x64` on `windows-latest`.
 3. `release/*.exe` uploaded as a workflow artifact and attached to the GitHub release (`contents: write`).
-4. A parallel `ubuntu-latest` job builds the AppImage, extracts it and asserts `resources/app.asar` exists and is not truncated.
+4. A parallel `ubuntu-latest` job builds the AppImage, extracts it, asserts `resources/app.asar` exists and is not truncated, then **boots the packaged application headlessly** under Xvfb and fails unless the renderer reports `{"ok":true}` — editor mounted, canvas present, WebGL2 context live. The verify path is `ASTRA_SMOKE_TEST=1`, which makes the main process evaluate the packaged bundle, print a JSON summary and exit with the result code.
+5. The Windows job also rejects artifacts that are not oversized MZ/PE executables, so a broken packaging run cannot publish a stub.
 
 Release a version with:
 
@@ -101,3 +102,7 @@ CSC_KEY_PASSWORD    certificate password
 | `electron: not found` | `npm install` did not finish; Electron is downloaded by its postinstall script |
 | Installer blocked by SmartScreen | Unsigned build — use "More info → Run anyway", or configure code signing |
 | Second launch does nothing | Expected: the single-instance lock focuses the existing window |
+
+## Headless verification
+
+`ASTRA_SMOKE_TEST=1 <app> --no-sandbox --enable-unsafe-swiftshader` starts the shell without showing a window, waits for `#app` to mount, checks `canvas.getContext('webgl2')`, prints a single `[smoke] {...}` line and exits `0` only when the editor really initialised. CI runs it against the packaged AppImage, which shares `dist/`, `main.cjs`, `preload.cjs` and the Electron version with the Windows build.

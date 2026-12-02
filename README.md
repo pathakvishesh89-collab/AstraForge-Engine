@@ -12,8 +12,8 @@ AstraForge ships a physically based renderer (procedural sky, cascaded shadow ma
 
 | Asset | Use |
 | --- | --- |
-| `AstraForge-Engine-Setup-1.0.0.exe` | NSIS installer — Start-menu shortcut, optional desktop shortcut, `.scene.json` file association, uninstaller |
-| `AstraForge-Engine-Portable-1.0.0.exe` | Single-file portable build — run from anywhere, no install |
+| `AstraForge-Engine-Setup-<version>.exe` | NSIS installer — Start-menu shortcut, optional desktop shortcut, `.scene.json` file association, uninstaller |
+| `AstraForge-Engine-Portable-<version>.exe` | Single-file portable build — run from anywhere, no install |
 
 **Requirements:** Windows 10/11 x64, a GPU/driver with WebGL2 (any DX11-class card; software rendering falls back automatically). Everything the engine needs is inside the executable: no install of Node, no browser, no network access.
 
@@ -171,7 +171,7 @@ npm test
 
 The boot smoke test executes the real editor, runtime, renderer and physics against a fake GL context. It proves the wiring end to end — including shader program creation, the post chain, demo scripts and undo — without needing a GPU in CI.
 
-The desktop pipeline ([`.github/workflows/desktop.yml`](.github/workflows/desktop.yml)) runs `npm ci`, the type-check, the test suite and the production build before electron-builder produces the Windows installer, the portable executable and a Linux AppImage. Packaging fails the job if the built `app.asar` is missing or implausibly small.
+The desktop pipeline ([`.github/workflows/desktop.yml`](.github/workflows/desktop.yml)) runs `npm ci`, the type-check, the test suite and the production build before electron-builder produces the Windows installer, the portable executable and a Linux AppImage. Packaging fails if the built `app.asar` is missing or implausibly small, if an executable is not a real MZ/PE binary, or if the packaged application fails its headless boot check (editor mounted, WebGL2 context acquired, `{"ok":true}`).
 
 ## Performance notes
 

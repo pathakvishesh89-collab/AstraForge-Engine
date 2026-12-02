@@ -16,6 +16,9 @@ const fsSync = require('node:fs');
 const APP_NAME = 'AstraForge Engine';
 const DEV_URL = process.env.ASTRA_DEV_URL || '';
 const isDev = Boolean(DEV_URL);
+// Headless verification mode used by CI: boot the packaged bundle, prove the
+// editor mounted and obtained a WebGL2 context, print the result, exit.
+const SMOKE_TEST = process.env.ASTRA_SMOKE_TEST === '1';
 
 app.setName(APP_NAME);
 
@@ -193,9 +196,10 @@ function createWindow() {
     },
   });
 
-  if (state.maximized) mainWindow.maximize();
+  if (state.maximized && !SMOKE_TEST) mainWindow.maximize();
 
   mainWindow.once('ready-to-show', () => {
+    if (SMOKE_TEST) return;
     mainWindow.show();
     mainWindow.focus();
   });
@@ -230,7 +234,55 @@ function createWindow() {
     });
   }
 
+  if (SMOKE_TEST) attachSmokeTest(mainWindow);
+
   return mainWindow;
+}
+
+function attachSmokeTest(win) {
+  const finish = (code, payload) => {
+    console.log(`[smoke] ${JSON.stringify(payload)}`);
+    setTimeout(() => app.exit(code), 100);
+  };
+  const timer = setTimeout(() => finish(1, { ok: false, error: 'renderer did not settle in time' }), 60000);
+
+  win.webContents.on('console-message', (_event, level, message) => {
+    if (level >= 2) console.log('[renderer]', message);
+  });
+
+  win.webContents.once('did-finish-load', async () => {
+    try {
+      const result = await win.webContents.executeJavaScript(
+        `(async () => {
+          const deadline = Date.now() + 45000;
+          const appEl = document.getElementById('app');
+          while (Date.now() < deadline && (!appEl || appEl.childElementCount === 0)) {
+            await new Promise((resolve) => setTimeout(resolve, 200));
+          }
+          const canvas = document.querySelector('#app canvas');
+          let webgl2 = false;
+          if (canvas) {
+            const gl = canvas.getContext('webgl2');
+            webgl2 = Boolean(gl) && typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+          }
+          return {
+            appMounted: Boolean(appEl) && appEl.childElementCount > 0,
+            canvas: Boolean(canvas),
+            webgl2,
+            title: document.title,
+            bodyText: (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 260),
+          };
+        })()`,
+        true,
+      );
+      clearTimeout(timer);
+      const ok = Boolean(result.appMounted && result.canvas && result.webgl2);
+      finish(ok ? 0 : 1, { ok, ...result });
+    } catch (err) {
+      clearTimeout(timer);
+      finish(1, { ok: false, error: String(err) });
+    }
+  });
 }
 
 // ---------------------------------------------------------------------- IPC

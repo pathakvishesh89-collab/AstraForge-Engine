@@ -1,9 +1,9 @@
 {
   "name": "astraforge-engine",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
-  "description": "AstraForge — a production-grade realtime 3D engine and editor built from scratch (WebGL2, TypeScript, zero runtime dependencies)",
+  "description": "AstraForge \u2014 a production-grade realtime 3D engine and editor built from scratch (WebGL2, TypeScript, zero runtime dependencies)",
   "license": "SEE LICENSE IN LICENSE",
   "author": {
     "name": "AstraForge",
