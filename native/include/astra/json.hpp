@@ -1,6 +1,7 @@
 // AstraForge native — minimal JSON parser (glTF/scene files).
 #pragma once
 
+#include <cstdint>
 #include <cstdlib>
 #include <map>
 #include <string>
