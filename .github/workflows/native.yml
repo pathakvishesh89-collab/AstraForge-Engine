@@ -121,7 +121,12 @@ jobs:
           $out = & .\build-native\Release\astraforge.exe --gpu --width 640 --height 360 --out gpu-frame.png 2>&1
           $code = $LASTEXITCODE
           $out | Write-Host
-          if ($code -ne 0) { throw "GPU render exited with $code" }
+          if ($code -ne 0) {
+            $info = & .\build-native\Release\astraforge.exe --info 2>&1
+            $info | Write-Host
+            foreach ($line in @($out + $info)) { if ("$line".Trim().Length -gt 0) { Write-Host "::error::$line" } }
+            throw "GPU render exited with $code"
+          }
           if ($out -notmatch 'backend\s+d3d11') { throw 'the GPU path did not run through D3D11' }
           if (-not (Test-Path gpu-frame.png)) { throw 'no GPU frame written' }
           Write-Host "gpu-frame.png: $((Get-Item gpu-frame.png).Length) bytes"
