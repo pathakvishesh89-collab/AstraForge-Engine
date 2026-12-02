@@ -79,7 +79,7 @@ Scene bundles embed script sources, so exported scenes are self-contained.
 
 ## Input actions
 
-Default bindings (see `InputSystem`): `forward/back/left/right` (WASD + arrows), `up/down` (QE/Space/Ctrl), `jump` (Space), `sprint` (Shift), `fire` (mouse 0). Add bindings with `input.bindAction('name', ['KeyR'])`.
+Default bindings (see `InputSystem`): `forward/back/left/right` (WASD + arrows), `up/down` (E/Q), `jump` (Space), `sprint` (Shift), `fire` (mouse 0). Add bindings with `input.bindAction('name', ['KeyR'])`.
 
 ## Error handling
 

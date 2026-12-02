@@ -28,6 +28,12 @@ export default defineConfig({
       '@astra/content': fileURLToPath(new URL('./content/src/index.ts', import.meta.url)),
     },
   },
+  preview: {
+    host: '0.0.0.0',
+    port: 4173,
+    strictPort: true,
+    allowedHosts: true,
+  },
   build: {
     target: 'es2022',
     outDir: fileURLToPath(new URL('./dist', import.meta.url)),
