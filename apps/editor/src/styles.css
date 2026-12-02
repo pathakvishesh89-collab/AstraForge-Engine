@@ -2302,6 +2302,16 @@ code {
   user-select: text;
 }
 
+.about-logo {
+  width: 104px;
+  height: 104px;
+  border-radius: 22px;
+  object-fit: cover;
+  display: block;
+  margin: 2px auto 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(154, 120, 255, 0.28);
+}
+
 .about-mark {
   width: 52px;
   height: 52px;

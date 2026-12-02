@@ -1929,7 +1929,7 @@ function onUpdate(dt, ctx) {
     const content = h(
       'div',
       { class: 'about-body' },
-      h('div', { class: 'about-mark' }, h('span')),
+      h('img', { class: 'about-logo', src: './branding/astraforge-emblem.png', alt: 'AstraForge Engine' }),
       h('h2', { text: 'AstraForge Engine' }),
       h('p', { class: 'muted', text: 'Realtime 3D engine and editor built from scratch in TypeScript + WebGL2.' }),
       h('div', { class: 'about-grid' },

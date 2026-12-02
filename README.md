@@ -1,10 +1,14 @@
 # AstraForge Engine
 
+<p align="center"><img src="docs/branding/astraforge-engine-logo.jpg" alt="AstraForge Engine" width="520"></p>
+
 **A realtime 3D engine and editor built from scratch in TypeScript on WebGL2 — shipped as a native Windows desktop application.** No three.js, no engine middleware, no runtime dependencies.
 
 AstraForge ships a physically based renderer (procedural sky, cascaded shadow map with soft PCF, bloom, ACES tone mapping, FXAA), a sequential-impulse rigid body solver, keyframe animation, a spatial audio mixer, an input layer, a runtime scripting VM, a complete scene format, and an Unreal/Unity-style editor with hierarchy, inspector, viewport gizmos, asset browser, console and profiler — packaged with Electron into a signed-off NSIS installer and a portable `.exe`.
 
 ![editor](docs/editor.svg)
+
+Brand assets live in [`docs/branding/`](docs/branding/) (`astraforge-engine-logo.png` is the full-resolution lockup; the same emblem drives the Windows `.exe`, the editor icon and the About panel).
 
 ## Two engines in this repository
 
